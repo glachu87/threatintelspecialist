@@ -1,6 +1,35 @@
 {
  "posts": [
   {
+   "slug": "cryptography-in-everyday-life",
+   "url": "/learn/cryptography-in-everyday-life/",
+   "title": "Cryptography in everyday life",
+   "date": "2026-12-03",
+   "summary": "How your browser recognises your bank, how an engineer checks a firmware update, and what changes when quantum computers arrive, in plain language with worked examples.",
+   "tags": [
+    "Learning",
+    "Cryptography",
+    "Quantum"
+   ],
+   "author": "Threat Intel Specialist",
+   "minutes": 10,
+   "section": "learn"
+  },
+  {
+   "slug": "how-to-prompt-claude",
+   "url": "/learn/how-to-prompt-claude/",
+   "title": "How to prompt Claude: a practical guide",
+   "date": "2026-12-02",
+   "summary": "What you get from an AI assistant depends mostly on what you give it. A formula, before-and-after examples, techniques, templates and a checklist, with examples from Claude.",
+   "tags": [
+    "Learning",
+    "AI"
+   ],
+   "author": "Threat Intel Specialist",
+   "minutes": 8,
+   "section": "learn"
+  },
+  {
    "slug": "confirmed-or-unconfirmed",
    "url": "/blog/confirmed-or-unconfirmed/",
    "title": "Claimed, reported, corroborated or confirmed? How to read a cyber incident",
@@ -12,7 +41,8 @@
     "Threat Intelligence"
    ],
    "author": "Threat Intel Specialist",
-   "minutes": 4
+   "minutes": 4,
+   "section": "blog"
   },
   {
    "slug": "how-to-read-a-vulnerability",
@@ -25,7 +55,8 @@
     "Vulnerabilities"
    ],
    "author": "Threat Intel Specialist",
-   "minutes": 2
+   "minutes": 2,
+   "section": "blog"
   },
   {
    "slug": "a-company-you-use-was-breached",
@@ -38,7 +69,8 @@
     "Personal security"
    ],
    "author": "Threat Intel Specialist",
-   "minutes": 2
+   "minutes": 2,
+   "section": "blog"
   }
  ]
 }

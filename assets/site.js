@@ -155,7 +155,7 @@
     ["/incidents/", "Incidents", "incidents"],
     ["/incidents/history/", "History", "history"],
     ["/blog/", "Blog", "blog"],
-    ["/learn/", "Learn", "learn"],
+    ["/learn/", "Learning", "learn"],
     ["/about/", "About", "about"],
   ];
 
