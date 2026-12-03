@@ -155,14 +155,19 @@
     ["/incidents/", "Incidents", "incidents"],
     ["/incidents/history/", "History", "history"],
     ["/blog/", "Blog", "blog"],
-    ["/learn/", "Learning", "learn"],
     ["/about/", "About", "about"],
+  ];
+  /* Pages that live under About: shown as sub-tabs there, and About stays highlighted in the main menu. */
+  var ABOUT_TABS = [
+    ["/about/", "About this site", "about"],
+    ["/learn/", "Learning", "learn"],
   ];
 
   function renderHeader() {
     var host = document.getElementById("site-header");
     if (!host) return;
     var page = document.body.getAttribute("data-page");
+    var section = page === "learn" ? "about" : page;
     var themeBtn = h("button", { class: "icon-btn", type: "button" });
     function paint() {
       var dark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -179,13 +184,20 @@
     host.replaceChildren(h("div", { class: "wrap bar" },
       h("a", { class: "brand", href: "/" }, icon(MARK), "Threat Intel Specialist"),
       h("nav", { "aria-label": "Main" }, h("ul", { class: "nav" }, NAV.map(function (n) {
-        return h("li", null, h("a", { href: n[0], "aria-current": n[2] === page ? "page" : null, text: n[1] }));
+        return h("li", null, h("a", { href: n[0], "aria-current": n[2] === section ? (n[2] === page ? "page" : "true") : null, text: n[1] }));
       }))),
       h("div", { class: "tools" },
         h("form", { class: "site-search", action: "/search/", method: "get", role: "search" },
           h("label", { class: "sr", for: "site-q", text: "Search the site" }),
           h("input", { id: "site-q", type: "search", name: "q", placeholder: "Search", value: page === "search" ? T.param("q") : null })),
         themeBtn)));
+    if (section === "about") {
+      host.append(h("div", { class: "subbar" }, h("nav", { class: "wrap", "aria-label": "About" }, h("ul", { class: "subnav" }, ABOUT_TABS.map(function (n) {
+        var here = n[2] === page;
+        var exact = here && location.pathname === n[0];
+        return h("li", null, h("a", { href: n[0], "aria-current": here ? (exact ? "page" : "true") : null, text: n[1] }));
+      })))));
+    }
   }
 
   function renderFooter() {
@@ -194,7 +206,7 @@
     host.replaceChildren(h("div", { class: "wrap" },
       h("p", null, "Threat Intel Specialist gathers public cybersecurity reporting in one place. Headlines link to their original publishers. ",
         h("a", { href: "/about/", text: "How this site works" }), "."),
-      h("ul", null, NAV.slice(1).map(function (n) { return h("li", null, h("a", { href: n[0], text: n[1] })); }))));
+      h("ul", null, NAV.slice(1, -1).concat([ABOUT_TABS[1], NAV[NAV.length - 1]]).map(function (n) { return h("li", null, h("a", { href: n[0], text: n[1] })); }))));
   }
 
   /* Google Analytics (same property the site used before). */
