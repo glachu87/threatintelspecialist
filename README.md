@@ -32,6 +32,8 @@ Write the post here in Markdown.
 
 Commit it to `main`. The workflow builds the page within a couple of minutes. Add `draft: true` to keep a post unpublished.
 
+**Publish a learning guide.** Longer guides live in `content/learn/<name>.html`, with the same `---` header followed by the guide written as HTML. They are published at `/learn/<name>/`, listed on the Learning page and the blog, and searchable. Add `script: name.js` to the header to load a script from `assets/` on that page (the site blocks inline scripts and styles, so put any styling in `assets/site.css`).
+
 **Add or correct an incident.** Edit `data/incidents_curated.json`. Entries there override the automatic tracker. To correct an automatic entry, reuse its `id`.
 
 **Add or remove a feed source.** Edit `scripts/sources.json`. Use `"kind": "news"` for established press, `"research"` for vendor/researcher reporting and `"official"` for government/CERT sources. Ransomware.live is ingested separately through its JSON API so reported cyberattacks and leak-site claims remain distinct.

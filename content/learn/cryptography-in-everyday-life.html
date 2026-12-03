@@ -1,0 +1,242 @@
+---
+title: Cryptography in everyday life
+date: 2026-12-03
+summary: How your browser recognises your bank, how an engineer checks a firmware update, and what changes when quantum computers arrive, in plain language with worked examples.
+tags: Learning, Cryptography, Quantum
+script: hash-demo.js
+---
+<nav class="guide-toc" aria-label="In this guide">
+  <h2>In this guide</h2>
+  <ol>
+    <li><a href="#opening">What do you need to trust?</a></li>
+    <li><a href="#keys">Keys and trust</a></li>
+    <li><a href="#uses">Uses in IT and OT</a></li>
+    <li><a href="#quantum">Quantum computing</a></li>
+    <li><a href="#pqc">Post-quantum cryptography</a></li>
+    <li><a href="#recap">Recap and glossary</a></li>
+  </ol>
+</nav>
+
+<div class="prose guide-body">
+
+<section id="opening">
+  <h2>What do you need to trust?</h2>
+  <p class="lead">Cryptography uses mathematics and keys to protect information and to check claims about it. Two stories run through this guide.</p>
+  <div class="pair">
+    <div><h3>At the bank</h3><p>You want to send “Pay Sam £50”. Who can read it? How does your browser recognise the bank?</p></div>
+    <div><h3>At the substation</h3><p>A protection relay helps detect electrical faults. Its firmware is the software inside it. Who signed an update, and did the file change?</p></div>
+  </div>
+  <p>A customer needs a confidential connection to the right site. An engineer needs evidence about a file before considering installing it.</p>
+</section>
+
+<section id="keys">
+  <h2>Keys and trust</h2>
+
+  <h3>One secret key can lock and unlock a message</h3>
+  <p>An algorithm is a published set of instructions. A key is the value that controls a particular operation.</p>
+  <div class="flow" role="img" aria-label="Plaintext is encrypted into ciphertext, then decrypted back to plaintext">
+    <div><strong>Plaintext</strong><span>Pay Sam £50</span></div>
+    <div class="edge" aria-hidden="true">encrypts →</div>
+    <div><strong>Ciphertext</strong><span>Unreadable bytes in transit</span></div>
+    <div class="edge" aria-hidden="true">decrypts →</div>
+    <div><strong>Plaintext</strong><span>Pay Sam £50</span></div>
+  </div>
+  <p>Imagine two people with copies of one cupboard key. Either can lock or unlock the door. The analogy ends at the door: digital keys are numbers, and software can make a fresh key for each session. Real authenticated encryption also checks for tampering. The open question is how two strangers get a shared secret in the first place.</p>
+
+  <h3>Who gets the public key?</h3>
+  <p>A key pair has two mathematically linked parts. The owner protects the private part and can hand out the public part.</p>
+  <table>
+    <thead><tr><th>Purpose</th><th>Sender</th><th>Recipient</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">To send a secret</th><td>Uses the recipient’s public encryption key</td><td>Uses their own private key to decrypt</td></tr>
+      <tr><th scope="row">To sign a file</th><td>Uses their own private signing key</td><td>Checks with the signer’s trusted public key</td></tr>
+    </tbody>
+  </table>
+  <p>Think of a letterbox. Anyone can put a letter through the slot, but only the owner holds the key to collect it. That picture illustrates public-key encryption only; a signature is a separate mathematical operation. Modern secure websites typically agree a shared secret and then encrypt the data with session keys.</p>
+
+  <h3>How does your browser recognise the bank?</h3>
+  <p>HTTPS uses Transport Layer Security (TLS) to set up a protected connection.</p>
+  <table class="rowheads">
+    <tbody>
+      <tr><th scope="row">Check the domain</th><td>The browser checks the bank’s hostname, the certificate’s validity and a chain of signatures back to a trusted authority.</td></tr>
+      <tr><th scope="row">Check the key holder</th><td>The server signs part of the handshake. The browser checks that signature with the certified public key.</td></tr>
+      <tr><th scope="row">Protect the payment</th><td>During the handshake, both sides derive session keys. Authenticated encryption then protects each message in transit.</td></tr>
+    </tbody>
+  </table>
+  <p>A certificate authority vouches for a link between a domain name and a public key. A lookalike domain can have a valid certificate of its own. The bank separately checks who <em>you</em> are, for example with a passkey.</p>
+  <details class="check">
+    <summary>Check your understanding: a lookalike bank site shows a valid HTTPS padlock. What has your browser established?</summary>
+    <p>A protected connection to the domain in the address bar, and nothing more. Compare that domain with the real bank’s address. A scammer can get a certificate for a domain they control.</p>
+  </details>
+
+  <h3>A one-character change gives a different hash</h3>
+  <p>SHA-256 turns the exact input bytes into a fixed-length value called a digest.</p>
+  <table>
+    <thead><tr><th>Input</th><th>Start of SHA-256 digest</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Pay Sam £50</th><td><code>bb0fb78ea816faf2</code></td></tr>
+      <tr><th scope="row">Pay Sam £51</th><td><code>ca2ec305bb13783a</code></td></tr>
+    </tbody>
+  </table>
+  <div class="demo">
+    <h4>Try it: change one character</h4>
+    <label for="hash-input">Text to hash (this runs in your browser; nothing is sent anywhere)</label>
+    <input id="hash-input" type="text" value="Pay Sam £50" autocomplete="off" spellcheck="false">
+    <button class="btn quiet" id="hash-swap" type="button">Switch between £50 and £51</button>
+    <p class="demo-label">Full SHA-256 digest</p>
+    <output id="hash-output" for="hash-input">Turn on JavaScript to see the live digest.</output>
+  </div>
+  <p>The table shows the first 16 of 64 hexadecimal characters, from the UTF-8 text with no final newline. Hash the same bytes again and you get the same digest. A hash works like a fingerprint for comparing files, but anyone can compute a fingerprint for a replacement file, so the reference digest must come from a source you trust.</p>
+
+  <h3>Who signed the relay firmware?</h3>
+  <p>In this example the relay already holds a trusted vendor public key, installed through a controlled process.</p>
+  <div class="flow" role="img" aria-label="The vendor signs a release, the update package carries firmware and signature, the relay checks the signature">
+    <div><strong>Vendor</strong><span>Signs the release with its private signing key.</span></div>
+    <div class="edge" aria-hidden="true">releases →</div>
+    <div><strong>Update package</strong><span>Carries the firmware and its signature. The file itself can stay readable.</span></div>
+    <div class="edge" aria-hidden="true">delivers →</div>
+    <div><strong>Relay</strong><span>Checks the signature against the received bytes with the trusted vendor key.</span></div>
+  </div>
+  <p>If verification fails, stop and investigate. A pass links the bytes to whoever controls the signing key. It does not prove the code is bug-free or approved for this particular relay, so the engineer still checks the model, the release approval and the change window. Some products verify a signed manifest that lists the firmware’s digest instead. Confirm the actual design with the supplier.</p>
+  <details class="check">
+    <summary>Check your understanding: an attacker replaces both a firmware file and the hash listed beside it. What would catch the swap?</summary>
+    <p>Checking the vendor’s signature on the file, or on a manifest containing its digest, using a vendor public key that was trusted independently of the download. The attacker can calculate a new hash but cannot normally produce the vendor’s signature.</p>
+  </details>
+</section>
+
+<section id="uses">
+  <h2>Uses in IT and OT</h2>
+
+  <h3>Which algorithm does which job?</h3>
+  <p>A single secure connection can use several algorithms, each with its own job.</p>
+  <table class="rowheads">
+    <tbody>
+      <tr><th scope="row">AES</th><td>Encrypts data with a shared key. Examples: laptop drive encryption and HTTPS traffic.</td></tr>
+      <tr><th scope="row">RSA</th><td>Different RSA schemes support signing or encryption. A bank’s server can use RSA-PSS to sign its TLS handshake.</td></tr>
+      <tr><th scope="row">ECDHE / ECDSA</th><td>Two elliptic-curve methods. ECDHE agrees a fresh secret; ECDSA signs data such as a handshake.</td></tr>
+      <tr><th scope="row">SHA-256</th><td>Hashes bytes. A signed release manifest can list the digest of each approved file.</td></tr>
+    </tbody>
+  </table>
+  <p>With elliptic curves, a device can publish a point calculated from a secret number. Reversing that calculation is believed to be hard for ordinary computers at suitable sizes. RSA relies on a different hard problem: finding the prime factors of a very large number.</p>
+
+  <h3>What does each protection cover?</h3>
+  <p>Information technology (IT) handles information. Operational technology (OT) monitors or controls physical processes.</p>
+  <table class="rowheads">
+    <tbody>
+      <tr><th scope="row">Lost office laptop</th><td>Drive encryption protects stored files while the disk is locked. An unlocked session exposes whatever its user can read.</td></tr>
+      <tr><th scope="row">Software update</th><td>A signature lets a laptop, or a relay that supports it, check the publisher and the exact release before installing.</td></tr>
+      <tr><th scope="row">Engineering access</th><td>A gateway can use a certificate to recognise an engineering workstation. Access rules decide what its user may do.</td></tr>
+      <tr><th scope="row">Control-centre link</th><td>A secure channel can protect telemetry between its two ends. Check whether the onward connection to the relay is protected too.</td></tr>
+    </tbody>
+  </table>
+  <p>The power-system examples describe possible designs. Ask the supplier where verification or encryption actually stops. Older equipment, timing requirements and maintenance windows all affect where controls can fit.</p>
+</section>
+
+<section id="quantum">
+  <h2>Quantum computing</h2>
+
+  <h3>How is a qubit different from a bit?</h3>
+  <p>The useful difference is how a calculation evolves before you read its answer.</p>
+  <div class="pair">
+    <div><h4>Classical bit</h4><p>A bit holds 0 or 1. Ordinary logic combines bits to calculate a result.</p></div>
+    <div><h4>Quantum bit (qubit)</h4><p>A qubit can be in a combination of 0 and 1 called a superposition. Measuring it gives one result.</p></div>
+  </div>
+  <p>Imagine two waves meeting: their peaks can reinforce or cancel each other. A quantum algorithm arranges a similar effect, called interference, so that useful outcomes become more likely. Measurement still gives a single sample; there is no list of every possible answer to read off. Reliable calculations at the scale needed to attack cryptography also require extensive error correction.</p>
+
+  <h3>Which protections face a quantum threat?</h3>
+  <p>Assume a future machine large and reliable enough to attack real keys. No such machine has been publicly demonstrated.</p>
+  <table class="rowheads">
+    <tbody>
+      <tr><th scope="row">RSA and elliptic curves</th><td>Shor’s algorithm could recover private information from public values. An attacker could forge signatures or reconstruct vulnerable shared secrets.</td></tr>
+      <tr><th scope="row">AES encryption</th><td>Grover’s algorithm offers a theoretical shortcut for guessing keys. Large keys still leave an enormous search, and the quantum operations are costly.</td></tr>
+      <tr><th scope="row">SHA-256 hashing</th><td>Searching for an input with a particular digest also gets a theoretical shortcut. A hash has no decryption key to recover.</td></tr>
+    </tbody>
+  </table>
+  <p>A small example of the RSA idea: 7 × 13 = 91. Going back from a huge product to its two primes is very hard for an ordinary computer when the primes are big enough. Shor’s algorithm exploits mathematical structure to do it efficiently on a suitable quantum machine. Grover’s algorithm only reduces a search by a square root, at substantial hardware and time cost.</p>
+
+  <h3>Two reasons to prepare before any quantum attack</h3>
+  <div class="pair">
+    <div><h4>Capture today, read later</h4><p>Someone records an encrypted connection carrying confidential records. If they later recover its key-agreement secret, records that still matter could be exposed.</p></div>
+    <div><h4>Install today, verify for decades</h4><p>A new relay may still be accepting updates many years from now. If it only understands a vulnerable signature, how will its operator introduce a trusted replacement?</p></div>
+  </div>
+  <p>The first problem needs both the encrypted traffic and enough of the handshake to rebuild the session keys. The second is about future forgery. Ask suppliers whether a device’s trusted keys and signature scheme can be updated securely, and how that is tested.</p>
+  <details class="check">
+    <summary>Check your understanding: which problem would remain for the relay even if every firmware file were public?</summary>
+    <p>Future forgery. The operator still needs to know who signed each update. Publishing the firmware does not remove the need for a trustworthy signature.</p>
+  </details>
+</section>
+
+<section id="pqc">
+  <h2>Post-quantum cryptography</h2>
+
+  <h3>How does post-quantum cryptography protect us?</h3>
+  <p>Post-quantum cryptography (PQC) runs on ordinary computers. It uses mathematical problems chosen to resist known attacks from both ordinary and quantum computers.</p>
+  <div class="pair">
+    <div><h4>ML-KEM sets up a shared secret</h4><p>The sender uses the recipient’s public key to create a secret and a small package. The recipient uses their private key and the package to recover the same secret.</p></div>
+    <div><h4>ML-DSA signs a message</h4><p>The vendor signs with a private key; the relay checks with the public key. The familiar workflow stays the same, with different mathematics underneath.</p></div>
+  </div>
+  <p>Both rely on structured mathematical grids called lattices. For ML-KEM, picture many equations with a little noise added. The secret key lets the recipient handle that noise; recovering the hidden values from public information alone is believed to be very hard. This is an intuition, not the full algorithm. The two sides still have to authenticate each other’s keys.</p>
+
+  <h3>Which algorithms does the UK NCSC recommend?</h3>
+  <p>The US National Institute of Standards and Technology (NIST) publishes the standards; the UK National Cyber Security Centre (NCSC) advises how to choose among them.</p>
+  <table class="rowheads">
+    <tbody>
+      <tr><th scope="row">ML-KEM (FIPS 203)</th><td>Setting up a shared secret. NCSC recommends ML-KEM-768 for most uses.</td></tr>
+      <tr><th scope="row">ML-DSA (FIPS 204)</th><td>General digital signatures. NCSC recommends ML-DSA-65 for most uses.</td></tr>
+      <tr><th scope="row">SLH-DSA (FIPS 205)</th><td>A hash-based signature option, including for firmware and software releases.</td></tr>
+      <tr><th scope="row">LMS and XMSS (SP 800-208)</th><td>Specialist hash-based signing. The signer must keep track of which one-time keys have been used.</td></tr>
+    </tbody>
+  </table>
+  <p>NIST published the first three as standards in August 2024. The numbers 768 and 65 name parameter sets; they are not directly comparable security levels. Post-quantum signatures are larger, which matters for devices with little memory or slow links.</p>
+
+  <h3>What should organisations do, and by when?</h3>
+  <p>The UK milestones are planning targets. They are not a prediction of when a quantum computer will break a key.</p>
+  <table class="rowheads">
+    <tbody>
+      <tr><th scope="row">By 2028</th><td>Find where vulnerable cryptography is used, assess what depends on it, and set a migration plan.</td></tr>
+      <tr><th scope="row">By 2031</th><td>Migrate the highest-priority systems and refine the rest of the plan.</td></tr>
+      <tr><th scope="row">By 2035</th><td>Complete migration across systems, services and products. Spot the hard cases early and agree how to handle them.</td></tr>
+    </tbody>
+  </table>
+  <p>Good first questions: which devices accept only one signature scheme, who supplies them, and when is the next maintenance window? How long must today’s sensitive information stay confidential? When will each service you rely on support post-quantum key exchange?</p>
+</section>
+
+<section id="recap">
+  <h2>Recap</h2>
+  <p>Try answering the opening questions in your own words first.</p>
+  <table class="rowheads">
+    <tbody>
+      <tr><th scope="row">Who can read the payment?</th><td>Only the browser and the bank: they derive secret session keys and encrypt the connection. The certificate and handshake identify the bank’s domain.</td></tr>
+      <tr><th scope="row">Who signed this update?</th><td>A trusted vendor public key lets the relay verify the signature on the exact release. A matching hash alone does not tell you who published it.</td></tr>
+      <tr><th scope="row">What changes with PQC?</th><td>The jobs stay the same; the public-key mathematics changes. Start with long-lived secrets and equipment that is hard to update.</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="glossary">Plain-English glossary</h3>
+  <dl class="glossary">
+    <div><dt>Confidentiality</dt><dd>Keeping information private.</dd></div>
+    <div><dt>Integrity</dt><dd>Being able to detect an unexpected change.</dd></div>
+    <div><dt>Authentication</dt><dd>Checking an identity or origin.</dd></div>
+    <div><dt>Certificate</dt><dd>A signed statement linking an identity, such as a domain name, to a public key.</dd></div>
+    <div><dt>Hash</dt><dd>A repeatable digest of some bytes.</dd></div>
+    <div><dt>Signature</dt><dd>A value a verifier checks against the message and the signer’s public key.</dd></div>
+    <div><dt>Trust anchor</dt><dd>A public key or certificate that is already accepted as trusted.</dd></div>
+    <div><dt>Session key</dt><dd>A short-lived secret used to protect one connection.</dd></div>
+    <div><dt>Key establishment</dt><dd>Creating a shared secret between two parties.</dd></div>
+    <div><dt>PQC</dt><dd>Cryptography designed to resist known attacks by quantum and ordinary computers.</dd></div>
+  </dl>
+</section>
+
+<section id="sources">
+  <h2>Official sources</h2>
+  <ul class="sources-list">
+    <li><a href="https://www.ncsc.gov.uk/whitepaper/next-steps-preparing-for-post-quantum-cryptography" rel="noopener noreferrer" target="_blank">NCSC: Next steps in preparing for post-quantum cryptography</a></li>
+    <li><a href="https://www.ncsc.gov.uk/guidance/pqc-migration-timelines" rel="noopener noreferrer" target="_blank">NCSC: Timelines for migration to post-quantum cryptography</a></li>
+    <li><a href="https://csrc.nist.gov/News/2024/postquantum-cryptography-fips-approved/" rel="noopener noreferrer" target="_blank">NIST: First three post-quantum FIPS standards</a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc8446" rel="noopener noreferrer" target="_blank">IETF: RFC 8446, TLS version 1.3</a></li>
+    <li><a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final" rel="noopener noreferrer" target="_blank">NIST: Guide to Operational Technology Security, SP 800-82 Rev. 3</a></li>
+    <li><a href="https://www.nist.gov/quantum-information-science/quantum-computing-explained" rel="noopener noreferrer" target="_blank">NIST: Quantum computing explained</a></li>
+  </ul>
+</section>
+
+</div>

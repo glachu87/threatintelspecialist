@@ -58,4 +58,6 @@ jobs:
           node --check assets/incidents.js
           node --check assets/history.js
           node --check assets/vulns.js
+          node --check assets/hash-demo.js
+          node --check assets/learn.js
           node --check assets/home.js
