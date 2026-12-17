@@ -63,11 +63,16 @@ body[data-page="vulnerabilities"],body[data-page="vulns"]{--jade:#006d62}
 .vhero .vtag,.vtag{font-size:10px}
 }
 @media print{#site-header,#site-footer,.tabs,.vbutton,.btn{display:none!important}.vhero{print-color-adjust:exact}.vcard{break-inside:avoid}}
-.vtime{background:var(--bg);padding:14px;border-radius:12px}
-.vtime>div{display:grid;grid-template-columns:65px 1fr 46px;align-items:center;font-size:14px;gap:8px;min-height:32px}
-.vtime b{text-align:right}
-.vaxis{position:relative;height:100%}
-.vaxis::before{content:"";position:absolute;height:100%;left:12.5%;border-left:1px solid var(--muted)}
-.vaxis i{position:absolute;top:30%;height:40%;background:var(--jade);border-radius:3px}
-.vaxis i.vnegative{background:var(--claimed)}
 @media(max-width:560px){.bar.wrap{width:calc(100% - 28px);gap:6px;padding:8px 0}.bar .brand{font-size:16px}.bar .site-search input{width:70px;padding:5px;font-size:13px}.bar .nav a{font-size:14px}}
+.vstudy{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.32}
+.vstudy td,.vstudy th{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.vstudy th:first-child{width:52%;text-align:left;font-weight:500}
+.vstudy thead th{color:var(--muted)}
+.vstudy tr:nth-child(3){background:var(--pale)}
+.trajectory>div{display:grid;grid-template-columns:90px 1fr 42px 65px;align-items:center;gap:6px;text-align:right;font-size:14px;margin:7px 0}
+.trajectory span:first-child{text-align:left}
+.trajectory progress{width:100%;height:15px;accent-color:var(--jade)}
+.case-v{background:var(--bg);padding:1px 15px 14px;border-radius:12px}
+.case-v>div{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:8px;font-size:14px}
+.case-v time{min-width:100px;color:var(--jade);font-weight:700}
+@media(max-width:480px){.vstudy,.trajectory>div{font-size:12px}.trajectory>div{grid-template-columns:76px 1fr 32px 52px;gap:3px}.vstudy th:first-child{width:46%}}

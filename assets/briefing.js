@@ -10,8 +10,6 @@
   const button=(name,onclick)=>h('button',{type:'button',text:name,onclick,class:'vbutton'});
   const tile=(label,figure,detail)=>h('div',null,text('span',label),text('strong',figure),text('small',detail));
   const card=(tag,title,...kids)=>h('section',{class:'vcard'},text('span',tag,'vtag'),text('h3',title),...kids);
-  const google=(path,name)=>T.ext('https://cloud.google.com/blog/topics/threat-intelligence/'+path,name);
-  const tte=()=>google('time-to-exploit-trends-2023','Mandiant analysis');
   const median=values=>{
     const a=values.slice().sort((x,y)=>x-y),i=Math.floor(a.length/2);
     return a.length?(a[i]+a[Math.floor((a.length-1)/2)])/2:null;
@@ -73,7 +71,7 @@
     const headline='CISA added '+now.length+' CVEs, '+change+' from the previous '+days+' days.';
     const msg=delta>0?lead+' rose from '+(old.get(lead)||0)+' to '+((old.get(lead)||0)+delta)+' listings, a leading increase. ':'';
     $('summary-v').replaceChildren(h('section',{class:'vhero'},
-      text('span',fmt(end-days+1)+' – '+fmt(end)+'  /  CISA KEV','vtag'),
+      text('span','Threat Intel Specialist analysis  /  '+fmt(end-days+1)+' – '+fmt(end)+'  /  CISA KEV','vtag'),
       text('h3',headline),p(msg+'Check which listed products are in use, starting with internet-facing systems and services that cannot tolerate disruption.'),
       h('div',{class:'vkpis'},tile('New listings',num(now.length),num(prior.length)+' previously'),
         tile('Listed within 7 days',pct(a.fast,a.total),a.fast+' of '+a.total+' dated CVEs, including earlier listings'),
@@ -96,31 +94,56 @@
       bars(vendors.slice(0,5)),small('Counts are per vendor, without adjustment for installed base. A listing can concern an old vulnerability.'),
       p(legacy+' listings were for CVEs published over a year earlier. Reconcile old exceptions and unsupported products with service owners.'),
       button('Review older CVEs →',()=>api.open('kev','old-'+days)));
-    const zero=card('Zero-days  /  Independent research','When exploitation precedes a fix',
-      h('div',{class:'vcompare'},tile('2025 zero-days','90','Tracked by Google GTIG'),tile('Enterprise','43','Software and appliances')),
-      bars([['Enterprise · 2024',36],['Enterprise · 2025',43]]),
-      p('GTIG counts exploitation in the wild before a public patch. The enterprise increase makes appliance logging and tested mitigation plans especially valuable.'),
-      google('2025-zero-day-review','GTIG annual review ↗'),
-      text('h4','EU reports before patch availability'),
-      small(data.kev.eu_updated?before.length+' of '+eu.length+' EU entries with both dates had an earlier report than patch date. These are candidates for validation. Time zones and revisions matter. EU feed checked '+T.date(data.kev.eu_updated,true)+'.':'EU dates unavailable. No zero-day count is inferred from CISA dates.'),
-      before.length?button('Inspect date pairs →',()=>api.open('kev','prepatch')):null);
-    const research=card('Observed attacks  /  Research benchmarks','Has time to exploitation fallen?',
-      h('div',{class:'vtime'},[['2018–19',63],['2021–22',32],['2023',5],['2025',-7]].map(([k,v])=>{
-        const line=h('span',{class:'vaxis'}),bar=h('i');
-        bar.style.width=(Math.abs(v)/80*100)+'%';
-        bar.style.left=((10+Math.min(0,v))/80*100)+'%';
-        if(v<0)bar.className='vnegative';
-        line.append(bar);
-        return h('div',null,text('span',k),line,text('b',v+' d'));
-      })),
-      small('Mean days relative to public patch release. Negative means earlier.'),
-      p('Mandiant’s estimated mean moved ahead of patch release in its 2025 research. A negative value means exploitation preceded the fix on average in that sample.'),
-      small('Selected studies, separate samples. The 2023 mean excluded 15 outliers and would otherwise have been 47 days. More observed zero-days, better visibility and differences in how easily flaws can be exploited may affect the result. These averages cannot set a safe patch window.'),
-      h('div',{class:'vlinks'},tte(),google('m-trends-2026','M-Trends 2026 ↗')),
-      text('h4','Disclosure vs observed exploitation'),
-      p('Ivanti · CVE-2025-0282'),small('Activity observed from mid-December 2024, before disclosure on 8 January 2025. Review earlier logs when applying a fix.'),
-      google('ivanti-connect-secure-vpn-zero-day','Ivanti case study ↗'),
-      p('WooCommerce · CVE-2023-28121'),small('Disclosed 23 March 2023. First known exploitation on 14 July, 113 days later. Keep older exposures in scope. See the Mandiant analysis above.'));
+    const currentYoung=timing(now.filter(v=>lag(v)<=365));
+    const priorYoung=timing(prior.filter(v=>lag(v)<=365));
+    const priorOld=b.bins[5],olderChange=legacy-priorOld;
+    const signed=v=>v>0?'+'+v:String(v);
+    const deltaText=(x,y)=>x===null||y===null?'Unavailable':signed(x-y)+' d';
+    const compareRow=(label,left,right)=>h('tr',null,h('th',{scope:'row',text:label}),text('td',left),text('td',right));
+    const comparison=h('table',{class:'vstudy'},
+      h('thead',null,h('tr',null,...['CISA listings','Previous','Current'].map(t=>text('th',t)))),
+      h('tbody',null,compareRow('Dated CVEs',b.total,a.total),compareRow('Over 365 days old',priorOld,legacy),
+        compareRow('Median · all dated',medianText(b.median),medianText(a.median)),
+        compareRow('Median · excluding older CVEs',medianText(priorYoung.median),medianText(currentYoung.median)),
+        compareRow('Listed before CVE publication',b.bins[0],a.bins[0]),
+        compareRow('Listed on publication date',b.bins[1],a.bins[1])));
+    const series=Array.from({length:6},(_,j)=>{
+      const stop=end-(5-j)*days;
+      const sample=timing(all.filter(v=>range(v,stop,days)));
+      return {stop,sample};
+    });
+    const timeline=h('div',{class:'trajectory'},series.map(({stop,sample})=>{
+      const bar=h('progress',{max:100,value:sample.total?100*sample.fast/sample.total:0,'aria-label':'Share listed by day seven, ending '+fmt(stop)});
+      return h('div',null,text('span',fmt(stop)),bar,text('b',pct(sample.fast,sample.total)),text('span',sample.fast+'/'+sample.total));
+    }));
+    const research=card('Original analysis  /  CISA · '+days+' days','Is the listing interval shrinking?',
+      p(dated?'The median gap from CVE publication to CISA listing changed by '+deltaText(a.median,b.median)+'. Excluding CVEs over 365 days old at listing, the change was '+deltaText(currentYoung.median,priorYoung.median)+'.':'Insufficient paired dates for this comparison.'),
+      comparison,
+      p(diff>0&&olderChange>0&&olderChange<=diff?
+        'CVEs over a year old accounted for '+olderChange+' of the '+diff+' additional listings ('+pct(olderChange,diff)+'). Review deferred fixes and unsupported products alongside new disclosures.':
+        'Listings for CVEs over a year old changed by '+signed(olderChange)+'. The change among other dated entries was '+signed(currentYoung.total-priorYoung.total)+'.'),
+      small('Changing the age mix can move the median. These comparisons cannot establish whether attackers moved faster.'),
+      text('h4','Share listed by day seven'),
+      timeline,small('Six consecutive '+days+'-day windows by end date. Fractions show rapid listings over dated listings. A dash indicates no dated entries. Early periods can predate CISA coverage.'),
+      button('Review older entries →',()=>api.open('kev','old-'+days)));
+    const gaps=before.map(v=>day(v.eu_patched)-day(v.eu_reported));
+    const both=before.filter(v=>day(cisa(v))<day(v.eu_patched));
+    const unusual=before.filter(v=>Math.abs(day(v.published)-day(v.eu_reported))>365);
+    const example=before.slice().sort((x,y)=>y.eu_reported.localeCompare(x.eu_reported))[0];
+    const zero=card('Original analysis  /  EU KEV · all dates','What was reported before a fix?',
+      eu.length?h('div',{class:'vcompare'},tile('Before patch',before.length+' / '+eu.length,'EU reports with both dates'),
+        tile('Median lead',medianText(median(gaps)),'Earlier reports only')):small('Waiting for EU report and patch dates.'),
+      eu.length?bars([['Before patch',before.length],['Same date',eu.filter(v=>v.eu_reported===v.eu_patched).length],
+        ['After patch',eu.filter(v=>v.eu_reported>v.eu_patched).length]]):null,
+      eu.length?p(both.length+' of the '+before.length+' early EU reports also had a CISA entry before the EU patch date. '+(all.filter(v=>v.eu_reported).length-eu.length)+' EU entries lack a patch date.'):null,
+      small('These are zero-day candidates. Product variants, patch revisions and reporting dates need advisory review. A later report cannot rule out earlier exploitation.'),
+      unusual.length?small(unusual.length+(unusual.length===1?' early report differs':' early reports differ')+' from CVE publication by over a year. Retained for review.'):null,
+      example?h('div',{class:'case-v'},text('h4','Most recent early report'),
+        h('a',{href:'/vulnerabilities/?q='+encodeURIComponent(example.cve),text:example.vendor+' · '+example.cve}),
+        ...[[example.eu_reported,'EU exploitation report'],[example.eu_patched,'Recorded fix'],[example.published,'CVE published'],[cisa(example),'CISA listing']]
+        .filter(x=>x[0]).sort((x,y)=>x[0].localeCompare(y[0])).map(([date,label])=>h('div',null,text('time',T.date(date,true)),text('span',label)))):null,
+      small('For affected versions, review logs before the advisory and verify the earliest applicable vendor fix. EU refresh '+(data.kev.eu_updated?T.date(data.kev.eu_updated,true):'unavailable')+'.'),
+      h('div',{class:'vlinks'},before.length?button('Review all candidates →',()=>api.open('kev','prepatch')):null,both.length?button('Both catalogues →',()=>api.open('kev','paired')):null));
     const triage=card('Technical priorities  /  Rolling seven days','What needs investigation?',
       p(num(newItems.length)+' high or critical CVEs in the NVD feed. '+urgent+' also appear in a known exploited catalogue. '+critical+' have critical CVSS severity and a network attack vector. Groups may overlap.'),
       small('EPSS available for '+num(newItems.filter(v=>v.epss!=null).length)+' records. Missing scores do not indicate low risk. Network vector alone does not prove public exposure.'),
@@ -128,8 +151,9 @@
       text('h4','Decisions for service owners'),
       p('Confirm affected versions and reachability. For exposed matches, assign an owner, follow the vendor advisory and check for compromise. Verify the fix and record residual risk.'),
       small('For OT, agree on safe compensating controls with operations, validate changes in a representative environment and schedule the approved outage. Track unmitigated service exposure separately.'));
-    $('vgrid').replaceChildren(publications(data.recent),lagCard,top,triage,research,zero);
+    $('vgrid').replaceChildren(research,zero,publications(data.recent),lagCard,top,triage);
     $('vgrid').append(h('details',{class:'vcard vfull'},h('summary',{text:'Sources, coverage and calculation rules'}),
+      p('Threat Intel Specialist calculates these results from individual CVEs in the current feed. Neither agency provides a first-attack timestamp here. CVE publication can differ from vendor disclosure. The EU lead is patch date minus EU report date, for positive differences only. A same-day record has no reliable order.'),
       p('CISA comparisons use equal, consecutive windows ending the day before the last successful CISA refresh, in UTC. Each CVE counts once. Day seven includes listings before or on the CVE publication date. Ransomware flags can change retrospectively.'),
       p('NVD records use CVSS 4.0, then 3.1 or 3.0, with a score of 7 or higher. Some publications lack scores. The named source is a reporting identifier, not necessarily the product vendor. Tied peaks use the earliest date.'),
       p('Public reports do not measure your estate, remediation performance or scanning coverage. Compare internal spikes against unique assets scanned, credential success, new checks and reopened findings.'),
@@ -140,6 +164,7 @@
     const options=kev?[
       ['cisa-30','CISA · 30 days',v=>range(v,end,30)],
       ['prepatch','EU report before fix',pre],
+      ['paired','Both before EU fix',v=>pre(v)&&day(cisa(v))<day(v.eu_patched)],
       ['older','Over a year at listing',v=>lag(v)>365],
       ['due','CISA due in 14 days',v=>day(v.due)>=Math.floor(Date.now()/86400000)&&day(v.due)<=Math.floor(Date.now()/86400000)+14]
     ]:[
@@ -161,9 +186,9 @@
     return selected[2];
   }
   function csv(rows){
-    const cols=['cve','vendor','product','publisher','name','description','severity','score','vector','published','added','cisa_added','eu_reported','eu_patched','catalogs','kev','ransomware','epss','epss_pct','due','action','record'];
+    const cols=['cve','vendor','product','publisher','name','description','severity','score','vector','published','added','cisa_added','eu_reported','eu_patched','catalogs','kev','ransomware','epss','epss_pct','due','action','cisa_minus_cve_days','eu_fix_minus_report_days','record'];
     const cell=x=>'"'+String(x??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
-    const lines=rows.map(v=>cols.map(k=>cell(k==='record'?'https://www.cve.org/CVERecord?id='+v.cve:k==='cisa_added'?cisa(v):k==='kev'?v.kev??!!v.added:v[k])).join(','));
+    const lines=rows.map(v=>cols.map(k=>cell(k==='cisa_minus_cve_days'?(Number.isFinite(lag(v))?lag(v):''):k==='eu_fix_minus_report_days'?(v.eu_patched&&v.eu_reported?day(v.eu_patched)-day(v.eu_reported):''):k==='record'?'https://www.cve.org/CVERecord?id='+v.cve:k==='cisa_added'?cisa(v):k==='kev'?v.kev??!!v.added:v[k])).join(','));
     const url=URL.createObjectURL(new Blob(['\uFEFF'+[cols.join(','),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}));
     h('a',{href:url,download:'vulnerability-review.csv'}).click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }
