@@ -35,7 +35,7 @@
       T.ext("https://www.cve.org/CVERecord?id=" + cve, "CVE record"));
   }
   function epss(v) {
-    return v.epss == null ? null : [h("dt", { text: "Chance of attack" }), h("dd", { text: pct(v.epss) + " likelihood of exploitation in the next 30 days (EPSS)" })];
+    return v.epss == null ? null : [h("dt", { text: "EPSS estimate" }), h("dd", { text: pct(v.epss) + " likelihood of exploitation in the next 30 days (EPSS)" })];
   }
 
   function kevRow(v) {
@@ -46,16 +46,19 @@
           h("span", { class: "row-title", text: v.name || v.vendor + " " + v.product }),
           h("span", { class: "meta" }, h("span", { text: v.vendor + " · " + v.product }),
             v.ransomware ? h("span", { class: "flag danger", text: "Used by ransomware" }) : null,
-            byDisclosure(v) ? h("span", { class: "flag danger", text: "Exploited by disclosure day" }) : null,
+            byDisclosure(v) ? h("span", { class: "flag danger", text: "Listed by CVE publication day" }) : null,
             catalogs(v).length > 1 ? h("span", { class: "flag plain", text: "Listed by " + catalogs(v).join(" and ") }) : null,
             catalogs(v).join() === "ENISA" ? h("span", { class: "flag plain", text: "Listed by ENISA only" }) : null))),
       h("div", { class: "vuln-body" },
         v.description ? h("p", { text: v.description }) : null,
         h("dl", null,
           v.published ? [h("dt", { text: "Published" }), h("dd", { text: T.date(v.published, true) })] : null,
-          h("dt", { text: "Listed as exploited" }), h("dd", { text: T.date(v.added, true) + lagText(v) + ", by " + catalogs(v).join(" and ") }),
+          h("dt", { text: "Listed as exploited" }), h("dd", { text: T.date(v.added, true) + lagText(v) + " · earliest record" }),
+          v.cisa_added ? [h("dt",{text:"CISA added"}),h("dd",{text:T.date(v.cisa_added,true)})] : null,
+          v.eu_reported ? [h("dt",{text:"EU report"}),h("dd",{text:T.date(v.eu_reported,true)})] : null,
           v.eu_patched ? [h("dt", { text: "Fix available since" }), h("dd", { text: T.date(v.eu_patched, true) + " (per ENISA)" })] : null,
-          h("dt", { text: "What to do" }), h("dd", { text: v.action || "Apply the vendor's update or mitigation. If none exists, stop using the product." }),
+          v.eu_reported && v.eu_patched && v.eu_reported<v.eu_patched ? [h("dt",{text:"Timing check"}),h("dd",{text:"EU report predates the recorded fix. Confirm the advisory timeline before classifying this as a zero-day."})] : null,
+          h("dt", { text: "What to do" }), h("dd", { text: v.action || "Check the vendor advisory and affected versions. If no fix is available, agree on isolation or compensating controls with the service owner." }),
           v.due ? [h("dt", { text: "US agency deadline" }), h("dd", { text: T.date(v.due, true) })] : null,
           epss(v)),
         links(v.cve)));
@@ -70,11 +73,12 @@
           h("span", { class: "meta" },
             h("span", { class: "flag " + (v.severity === "Critical" ? "danger" : "plain"), text: v.severity + " " + v.score }),
             priority(v) ? h("span", { class: "flag " + (priority(v) === "Urgent" ? "danger" : "warn"), text: priority(v) + " priority" }) : null,
-            v.kev ? h("span", { class: "flag danger", text: "Being exploited" }) : null,
+            v.kev ? h("span", { class: "flag danger", text: "Known exploitation" }) : null,
             v.vector ? h("span", { text: "Attack route: " + v.vector.toLowerCase() }) : null))),
       h("div", { class: "vuln-body" },
         h("p", { text: v.description }),
         h("dl", null,
+          v.publisher ? [h("dt",{text:"NVD source"}),h("dd",{text:v.publisher})] : null,
           h("dt", { text: "Severity" }), h("dd", { text: v.severity + ", " + v.score + " out of 10 (CVSS " + v.cvss_version + ")" }),
           epss(v),
           v.epss_pct != null ? [h("dt", { text: "Compared with others" }), h("dd", { text: "More likely to be attacked than " + Math.floor(v.epss_pct * 100) + "% of all known flaws" })] : null),
@@ -191,7 +195,7 @@
 
     /* warning time */
     var timed = set.filter(function (v) { return lag(v) !== null; });
-    var bands = [["None: listed by the day it was published", function (d) { return d <= 0; }], ["Up to a week", function (d) { return d >= 1 && d <= 7; }],
+    var bands = [["On or before CVE publication", function (d) { return d <= 0; }], ["Up to a week", function (d) { return d >= 1 && d <= 7; }],
       ["Up to a month", function (d) { return d >= 8 && d <= 30; }], ["Up to a year", function (d) { return d >= 31 && d <= 365; }],
       ["More than a year", function (d) { return d > 365; }]];
     hbars($("ins-warning"), bands.map(function (b) {
@@ -200,7 +204,7 @@
     }), true);
     var positive = timed.map(lag).filter(function (d) { return d > 0; });
     $("ins-warning-note").textContent = timed.length
-      ? "For the " + num(timed.length) + " flaws listed " + scope + ". Where there was any warning, the typical (median) gap was " + num(median(positive)) + " days."
+      ? "For the " + num(timed.length) + " flaws listed " + scope + ". For later listings only, median delay was " + (positive.length ? num(median(positive)) + " days." : "unavailable.")
       : "Publication dates are still being collected.";
 
     /* US and EU lists */
@@ -211,19 +215,25 @@
     hbars($("ins-agree"), both.length ? [["CISA listed it first", us.length], ["ENISA listed it first", eu.length], ["Both on the same day", same]] : [], true);
     $("ins-agree-note").textContent = both.length
       ? num(both.length) + " flaws are on both lists and " + euOnly + " are on the EU list only. When CISA was first, ENISA typically followed " + num(median(us) || 0)
-        + " days later; when ENISA was first, CISA followed " + num(median(eu) || 0) + " days later. The EU list started years after the US one and is still short, which explains most of that gap, so treat this as an early picture."
+        + " days later. When ENISA was first, CISA followed " + num(median(eu) || 0) + " days later. Different start dates and inclusion criteria limit comparisons."
       : "The EU list has not been loaded yet.";
   }
 
   function render() {
-    var kev = tab === "kev", tr = tab === "trends";
+    var kev = tab === "kev", tr = tab === "trends", brief=tab==="brief";
+    $("tab-brief").setAttribute("aria-pressed",brief);
+    $("briefing").hidden=!brief;
+    $("work").hidden=tr||brief;
     tabKev.setAttribute("aria-pressed", kev); tabNew.setAttribute("aria-pressed", tab === "new"); tabTrends.setAttribute("aria-pressed", tr);
-    $("trends").hidden = !tr; $("filters").hidden = tr; $("list-wrap").hidden = tr; count.hidden = tr;
+    $("trends").hidden = !tr; $("filters").hidden = tr||brief; $("list-wrap").hidden = tr||brief; count.hidden = tr||brief;
     $("priority-note").hidden = tab !== "new";
+    if(brief){more.hidden=true; T.briefing.draw(data);return;}
     if (tr) { more.hidden = true; T.setParams({ tab: "insights", period: $("ins-period").value ? "" : "all" }); trends(); return; }
     ransomWrap.hidden = !kev; zeroWrap.hidden = !kev; sevWrap.hidden = kev; firstWrap.hidden = kev;
     var src = kev ? data.kev.items : data.recent.items;
+    var match=T.briefing.queue(data,kev,render);
     var out = src.filter(function (v) {
+      if(!match(v))return false;
       if (kev && ransom.checked && !v.ransomware) return false;
       if (kev && zero.checked && !byDisclosure(v)) return false;
       if (!kev && sev.value && v.severity !== sev.value) return false;
@@ -231,9 +241,12 @@
       if (!kev && first.value === "high" && !priority(v)) return false;
       return !q.value || T.matches([v.cve, v.name, v.vendor, v.product, v.description].join(" "), q.value);
     });
+    if(!kev)out.sort((a,b)=>Number(b.kev)-Number(a.kev)||Number(!!priority(b))-Number(!!priority(a))||(b.epss??-1)-(a.epss??-1)||b.score-a.score);
+    $("vcsv").disabled=!out.length;
+    $("vcsv").onclick=()=>T.briefing.csv(out);
     count.textContent = (kev ? T.plural(out.length, "exploited vulnerability", "exploited vulnerabilities") : T.plural(out.length, "new vulnerability", "new vulnerabilities"))
       + (out.length === src.length ? "" : " of " + num(src.length));
-    T.setParams({ q: q.value, tab: kev ? "" : "new", ransomware: kev && ransom.checked ? "1" : "", disclosure: kev && zero.checked ? "1" : "",
+    T.setParams({ q: q.value, tab: kev ? "kev" : "new", focus:T.briefing.focus, ransomware: kev && ransom.checked ? "1" : "", disclosure: kev && zero.checked ? "1" : "",
       severity: kev ? "" : sev.value, priority: kev ? "" : first.value });
     var empty = src.length ? "Nothing matches. Clear the search or a filter."
       : kev ? "The exploited list is empty right now. It refreshes every 30 minutes."
@@ -246,6 +259,15 @@
     data = d;
     q.value = T.param("q");
     tab = T.param("tab") === "new" ? "new" : T.param("tab") === "insights" ? "trends" : "kev";
+    if((!T.param("tab")&&!q.value&&!T.param("disclosure")&&!T.param("ransomware")&&!T.param("focus"))||T.param("tab")==="brief")tab="brief";
+    $("span").value=["30","90","365"].includes(T.param("days"))?T.param("days"):"30";
+    $("span").onchange=render;
+    function switchTo(next,focus=""){
+      tab=next;T.briefing.focus=focus;
+      q.value=first.value=sev.value="";ransom.checked=zero.checked=false;render();
+    }
+    $("tab-brief").onclick=()=>switchTo("brief");
+    T.briefing.open=(next,focus)=>{switchTo(next,focus);$("tab-kev").scrollIntoView({block:"center"});};
     $("ins-period").value = T.param("period") === "all" ? "" : "365";
     $("ins-period").addEventListener("change", render);
     ransom.checked = T.param("ransomware") === "1";
@@ -257,12 +279,12 @@
         && d.recent.items.some(function (v) { return T.matches(v.cve, q.value); })) tab = "new";
     $("updated").textContent = "Exploited list refreshed " + T.ago(d.kev.updated) + "."
       + (d.recent.updated ? " New-this-week list refreshed " + T.ago(d.recent.updated) + "." : "");
-    tabKev.addEventListener("click", function () { tab = "kev"; render(); });
-    tabNew.addEventListener("click", function () { tab = "new"; render(); });
-    tabTrends.addEventListener("click", function () { tab = "trends"; render(); });
+    tabKev.addEventListener("click", function () { switchTo("kev"); });
+    tabNew.addEventListener("click", function () { switchTo("new"); });
+    tabTrends.addEventListener("click", function () { switchTo("trends"); });
     [ransom, sev, zero, first].forEach(function (c) { c.addEventListener("change", render); });
     window.addEventListener("resize", T.debounce(function () { if (tab === "trends") trends(); }, 200));
     q.addEventListener("input", T.debounce(render));
     render();
-  }).catch(function () { T.failed(list, "vulnerability data"); more.hidden = true; });
+  }).catch(function (e) { console.error(e); $("list-wrap").hidden=false; T.failed(list, "vulnerability data"); more.hidden = true; });
 })();

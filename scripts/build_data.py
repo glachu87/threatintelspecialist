@@ -57,12 +57,11 @@ RANSOMWARE_LIVE_RECENT_URLS = (
     "https://api.ransomware.live/recentvictims",
 )
 NVD_WINDOW_DAYS = 7
-NVD_MAX_ITEMS = 700
 
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
 EPSS_URL = "https://api.first.org/data/v1/epss"
-EU_KEV_URL = "https://raw.githubusercontent.com/enisaeu/CNW/refs/heads/main/advisories/eukev/eukev.json"
+EU_KEV_URL = "https://raw.githubusercontent.com/enisaeu/CNW/main/eukev/eukev.json"
 CVE_RECORD_URL = "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/{year}/{bucket}xxx/{cve}.json"
 CVE_DATES_PER_RUN = 250     # publication dates looked up per run until the cache is complete
 NVD_RECENT_FEED = "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-recent.json.gz"
@@ -529,6 +528,7 @@ def parse_nvd(doc: dict) -> list[dict]:
             "cve": cve_id,
             "published": (cve.get("published") or "")[:19] + "Z",
             "description": truncate(clean_text(desc), 320),
+            "publisher": clean_text(cve.get("sourceIdentifier"))[:120] or "Unknown",
             **metric,
         })
     return out
@@ -543,7 +543,7 @@ def fetch_nvd(fetch=http_get) -> list[dict]:
         since = iso(now_utc() - timedelta(days=NVD_WINDOW_DAYS))
         items = [i for i in parse_nvd(doc) if i["published"] >= since]
         items.sort(key=lambda i: (i["published"], i["score"]), reverse=True)
-        return items[:NVD_MAX_ITEMS]
+        return items
     except Exception as exc:  # noqa: BLE001
         print(f"  ! NVD recent feed failed ({truncate(str(exc), 120)}); using the API", file=sys.stderr)
     return fetch_nvd_api(fetch)
@@ -586,7 +586,7 @@ def fetch_nvd_api(fetch=http_get) -> list[dict]:
             if start_index >= doc.get("totalResults", 0):
                 break
     items = sorted(found.values(), key=lambda i: (i["published"], i["score"]), reverse=True)
-    return items[:NVD_MAX_ITEMS]
+    return items
 
 
 def fetch_epss(cves: list[str], fetch=http_get) -> dict[str, tuple[float, float | None]]:
@@ -621,6 +621,7 @@ def build_eu_kev(raw: bytes) -> dict[str, dict]:
             "cve": cve,
             "vendor": clean_text(v.get("vendorProject")),
             "product": clean_text(v.get("product")),
+            "ransomware": any(str(t).lower() == "ransomware" for t in (v.get("exploitationType") or [])),
             "reported": _slash_date(v.get("dateReported")),
             "patched": _slash_date(v.get("patchedSince")),
             "description": truncate(clean_text(v.get("shortDescription")), 320),
@@ -648,6 +649,8 @@ def merge_eu_kev(kev: dict, eu: dict[str, dict]) -> None:
                     "ransomware": False, "catalogs": []}
             items.append(item)
         item["catalogs"].append("ENISA")
+        if e.get("ransomware"):
+            item["ransomware"] = True
         if e["reported"]:
             item["eu_reported"] = e["reported"]
             item["added"] = min(item["added"], e["reported"]) if item["added"] else e["reported"]
@@ -667,7 +670,7 @@ def add_publication_dates(kev: dict, cache: dict[str, str], fetch=http_get, limi
     looked_up = failures = 0
     for item in kev["items"]:
         cve = item["cve"]
-        if cve not in cache and looked_up < limit and failures < 5:
+        if not cache.get(cve) and looked_up < limit and failures < 5:
             looked_up += 1
             try:
                 meta = json.loads(fetch(cve_record_url(cve), timeout=20, retries=0)).get("cveMetadata", {})
@@ -675,7 +678,7 @@ def add_publication_dates(kev: dict, cache: dict[str, str], fetch=http_get, limi
                 failures = 0
             except Exception as exc:  # noqa: BLE001
                 if "404" in str(exc):
-                    cache[cve] = ""   # no public record; do not ask again
+                    cache[cve] = ""   # retry on later runs when a record may have appeared
                 else:
                     failures += 1     # five in a row means the source is down: stop for this run
         if cache.get(cve):
@@ -708,10 +711,18 @@ def collect_vulnerabilities(previous: dict, status: dict, fetch=http_get, cache:
 
     try:
         eu = build_eu_kev(fetch(EU_KEV_URL, timeout=40))
+        if not eu:
+            raise ValueError("Empty EU KEV")
         merge_eu_kev(kev, eu)
+        kev["eu_updated"] = now
         status["apis"].append({"name": "ENISA EU Known Exploited Vulnerabilities", "ok": True, "items": len(eu), "checked": now})
     except Exception as exc:  # noqa: BLE001
         status["apis"].append({"name": "ENISA EU Known Exploited Vulnerabilities", "ok": False, "error": truncate(str(exc), 160), "checked": now})
+        old = previous.get("kev", {})
+        if old.get("eu_updated"):
+            merge_eu_kev(kev, {v["cve"]: dict(v, reported=v["eu_reported"], patched=v.get("eu_patched", ""))
+                               for v in old["items"] if v.get("eu_reported")})
+            kev["eu_updated"] = old["eu_updated"]
         print(f"  ! EU KEV: {exc}", file=sys.stderr)
     for item in kev["items"]:
         item.setdefault("catalogs", ["CISA"])
@@ -732,13 +743,21 @@ def collect_vulnerabilities(previous: dict, status: dict, fetch=http_get, cache:
     try:
         wanted = [i["cve"] for i in kev["items"][:200]] + [i["cve"] for i in recent["items"]]
         wanted = list(dict.fromkeys(wanted))
-        scores = fetch_epss(wanted, fetch) if wanted else {}
+        scores = {}
+        errors = 0
+        for start in range(0, len(wanted), 100):
+            try:
+                scores.update(fetch_epss(wanted[start:start+100], fetch))
+            except Exception:
+                errors += 1
+                if errors >= 2:
+                    break
         for item in kev["items"] + recent["items"]:
             if item["cve"] in scores:
                 item["epss"], pct = scores[item["cve"]]
                 if pct is not None:
                     item["epss_pct"] = pct
-        status["apis"].append({"name": "FIRST EPSS", "ok": True, "items": len(scores), "checked": now})
+        status["apis"].append({"name": "FIRST EPSS", "ok": not errors, "items": len(scores), "checked": now})
     except Exception as exc:  # noqa: BLE001
         status["apis"].append({"name": "FIRST EPSS", "ok": False, "error": truncate(str(exc), 160), "checked": now})
         print(f"  ! EPSS: {exc}", file=sys.stderr)
