@@ -193,7 +193,7 @@ def parse_feed(raw: bytes) -> list[dict]:
     for node in root.iter():
         if _local(node.tag) not in ("item", "entry"):
             continue
-        title = link = summary = date = ""
+        title = link = summary = date = permalink = ""
         for child in node:
             name = _local(child.tag)
             text = (child.text or "").strip()
@@ -206,6 +206,8 @@ def parse_feed(raw: bytes) -> list[dict]:
                         link = href
                 elif text and not link:
                     link = text
+            elif name == "guid" and child.attrib.get("isPermaLink","true").lower() != "false":
+                permalink = safe_url(text)
             elif name in ("description", "summary") and not summary:
                 summary = text
             elif name in ("content", "encoded") and not summary:
@@ -215,7 +217,7 @@ def parse_feed(raw: bytes) -> list[dict]:
             elif name == "updated" and text and not date:
                 date = text
         title = clean_text(title)
-        link = safe_url(link)
+        link = safe_url(link) or permalink
         if title and link:
             out.append({
                 "title": title,
@@ -267,6 +269,10 @@ def collect_news(sources: list[dict], previous: dict, status: dict, fetch=http_g
                 entry["fallback_used"] = True
             added = 0
             for it in parsed[:60]:
+                if src.get("name") == "FBI National Press Releases" and not re.search(
+                        r"\b(cyber\w*|hack(?:er|ers|ed|ing)?|ransomware|malware|botnet|phishing|data breach|computer intrusion|computer fraud|digital extortion|business email compromise|internet fraud|online fraud|cryptocurrency)\b",
+                        it["title"]+" "+it["summary"], re.I):
+                    continue
                 published = it["published"] or now
                 if published > now + timedelta(hours=12):
                     published = now

@@ -31,3 +31,12 @@ class TrackingTests(unittest.TestCase):
             path=str(Path(root)/'test.csv')
             build_data.save_incidents_csv(path,[dict(title=' =1+2')])
             self.assertIn("' =1+2",Path(path).read_text())
+
+    def test_guid_as_permalink(self):
+        raw=b"""<rss><channel>
+          <item><title>Cyber news</title><guid>https://example.org/press</guid></item>
+          <item><title>Ignored</title><guid isPermaLink="false">https://example.org/id</guid></item>
+          <item><title>Ignored</title><guid>javascript:void(0)</guid></item>
+          <item><title>Actual link</title><link>https://example.org/a</link><guid>https://example.org/b</guid></item>
+        </channel></rss>"""
+        self.assertEqual([i['link'] for i in build_data.parse_feed(raw)],['https://example.org/press','https://example.org/a'])
