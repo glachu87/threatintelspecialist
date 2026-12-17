@@ -1131,6 +1131,9 @@ def same_incident(a: dict, title: str, org: str | None, when: datetime) -> bool:
         return False
     if org and a.get("organisation") and org.lower() == a["organisation"].lower():
         return True
+    # A regulator's common notice template is not evidence of a shared incident.
+    if "data breach notice to consumers" in title.lower() and "data breach notice to consumers" in a["title"].lower():
+        return a["title"].strip().lower() == title.strip().lower()
     ta, tb = title_tokens(a["title"]), title_tokens(title)
     if not ta or not tb:
         return False
@@ -1420,7 +1423,8 @@ def main() -> int:
         archive_path=BREACHSENSE_ARCHIVE,
     )
     save_json(os.path.join(DATA, "incidents.json"), incidents)
-    save_incidents_csv(os.path.join(DATA, "incidents.csv"), incidents["incidents"])
+    from incident_views import public_rows
+    save_incidents_csv(os.path.join(DATA, "incidents.csv"), public_rows(incidents["incidents"]))
     print(f"  {len(incidents['incidents'])} incidents ({incidents['new_in_last_scan']} new, "
           f"{incidents['archive_added_in_last_scan']} archive rows, "
           f"{incidents['verification_changes_in_last_scan']} verification changes)")

@@ -50,11 +50,14 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: python scripts/build_data.py
 
+      - name: Build incident archive
+        run: python scripts/build_archive.py
+
       - name: Commit changes
         run: |
           git config user.name "TIS data bot"
           git config user.email "bot@threatintelspecialist.com"
-          git add data blog sitemap.xml
+          git add data blog sitemap.xml incidents/archive
           if git diff --staged --quiet; then
             echo "Nothing changed."
           else

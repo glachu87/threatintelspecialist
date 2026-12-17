@@ -172,7 +172,7 @@
   /* ── the list ── */
   function row(i) {
     var conf = confirmedOn(i), lessons = lessonsFor(i), summary = i.summary && i.summary !== "N/A" ? i.summary : "";
-    var industry = i.sector && i.sector !== "Other" ? i.sector : "Industry not recorded";
+    var industry = i.sector && i.sector !== "Unknown" ? i.sector : "Industry not recorded";
     return h("details", { class: "vuln hist", id: i.id },
       h("summary", null,
         h("span", null, h("span", { class: "cve", text: T.date(i.first_reported, true) }), T.status(i.status)),
@@ -218,7 +218,7 @@
     count.textContent = num(shown.length) + (shown.length === 1 ? " incident" : " incidents") + (shown.length === items.length ? "" : " of " + num(items.length)) + ", newest first";
     tiles(shown); timeline(shown);
     ranked($("by-type"), $("by-type-note"), shown, "type", 8, [], "type");
-    ranked($("by-sector"), $("by-sector-note"), shown, "sector", 8, ["Other"], "industry");
+    ranked($("by-sector"), $("by-sector-note"), shown, "sector", 8, ["Unknown"], "industry");
     ranked($("by-actor"), $("by-actor-note"), shown, "threat_actor", 10, [], "attacker");
     T.paged(list, more, shown, row, 50, items.length ? "No incidents match. Widen the period or clear a filter." : "No incidents recorded yet.");
     if (shown.length === 1) { var d = list.querySelector("details"); if (d) d.open = true; }

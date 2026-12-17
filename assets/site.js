@@ -36,10 +36,37 @@
     return h("a", { href: safe, class: cls, rel: "noopener noreferrer", target: "_blank", text: text });
   };
 
+  T.sector = value => new Map([
+    ['Energy & utilities','Energy & Utilities'],['Finance','Financial Services'],
+    ['Transport','Transportation'],['Other','Unknown'],['Not Found','Unknown'],
+    ['Government & Defense','Government & Defence']
+  ]).get(value) || value || 'Unknown';
+  const countryCodes = new Set('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' '));
+  T.publicRows = rows => {
+    const seen = new Map();
+    return rows.filter(i => {
+      i.sector = T.sector(i.sector);
+      if(i.country && !countryCodes.has(i.country)){i.raw_country=i.country;i.country='';}
+      const firstSource = (i.sources||[])[0];
+      if(firstSource?.link?.startsWith('https://ago.vermont.gov/document/') && firstSource.title===i.title){
+        i.sources=i.sources.filter(s=>!s.link?.startsWith('https://ago.vermont.gov/document/')||s.title===i.title);
+      }
+      const urls = (i.sources || []).map(s => s.link).filter(Boolean).sort();
+      if (!urls.length) return true;
+      const key = JSON.stringify([i.title.trim().toLowerCase(),i.first_reported.slice(0,10),i.status,urls]);
+      if (!seen.has(key)) { seen.set(key,i); return true; }
+      const first = seen.get(key);
+      (first.duplicate_ids ||= []).push(i.id);
+      return false;
+    });
+  };
   T.data = function (name) {
     return fetch("/data/" + name + ".json", { cache: "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error(name + " " + r.status);
-      return r.json();
+      return r.json().then(d => {
+        if (name === 'incidents') d.incidents = T.publicRows(d.incidents);
+        return d;
+      });
     });
   };
 

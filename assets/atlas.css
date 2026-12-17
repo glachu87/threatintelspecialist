@@ -1,0 +1,86 @@
+#main{--accent:#006c61;--wash:#ddf5ec;--edge:color-mix(in srgb,var(--line) 68%,transparent);padding:32px 0 56px;font-size:15px}
+[data-theme=dark] #main{--accent:#72f0ca;--wash:#193d3d}
+.line,.links,.tabs,.legend,.record,.actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#main h1,#main h2,#main p{margin:0}
+#main h1{font-size:clamp(34px,4.5vw,52px);letter-spacing:-.055em;line-height:1.16}
+#main h2{font-size:21px;letter-spacing:-.025em}
+#main .kicker{font:700 11px/1.5 var(--body);letter-spacing:.15em;color:var(--accent)}
+#scan,small,#notes,.foot,.sub{color:var(--muted);font-size:14px}
+.links{font-weight:600;font-size:14px;gap:20px}
+#main a{color:var(--accent);text-underline-offset:4px}
+.controls{margin:24px 0 12px}
+#main :is(button,select,input){background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;cursor:pointer;min-width:0;font:500 14px/1.4 var(--body);padding:9px 12px;min-height:40px}
+#main button:hover,#main select:hover{border-color:var(--accent);color:var(--accent)}
+#main button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.tabs{gap:5px;justify-content:start}
+.atlas-tools{display:grid;grid-template-columns:1.65fr 1fr 1fr 1.2fr 1fr auto;gap:10px;align-items:end;margin:14px 0 18px}
+.atlas-tools label{min-width:0;color:var(--muted);font-size:13px;font-weight:600}
+.atlas-tools :is(select,input){display:block;width:100%;margin-top:4px;height:42px}
+#main input{cursor:text}
+.world{display:grid;grid-template-columns:2.25fr 1fr;gap:16px}
+.geo,.mix,.calendar,#reports{border-radius:18px;background:var(--surface);border:1px solid var(--edge);overflow:hidden}
+.geo{background:radial-gradient(ellipse at 45% 40%,#153e53,#091d30 85%);color:white;display:flex;flex-direction:column;justify-content:space-between;padding:20px 22px;min-width:0}
+.geo h2{color:white}
+#coverage,.legend{color:#c7dce9;font-size:13px}
+.legend i{display:inline-block;width:66px;height:7px;border-radius:4px;background:linear-gradient(90deg,#296077,#33d7bb,#b6ffdc);margin:0 6px}
+#map{display:block;width:100%;margin:8px auto;background-image:radial-gradient(#649eac45 .8px,transparent .9px);background-size:12px 12px}
+#map path{stroke:#0c2739;stroke-width:1;fill-rule:evenodd}
+#map .active{cursor:pointer}
+#map .active:hover{fill:#ffcd77}
+.mix,.calendar{padding:20px 23px}
+#total{font:800 46px/1.2 var(--display);letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#stack{display:flex;height:10px;gap:2px;border-radius:6px;overflow:hidden;margin:10px 0 14px}
+#main .state{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:10px;background:none;border:0;width:100%;text-align:left;padding:5px 4px;min-height:34px}
+#main .state[aria-pressed=true],#main .state:hover{background:var(--wash);color:var(--accent)}
+.state i{width:9px;height:9px;border-radius:50%}
+#scope{display:block;border-top:1px solid var(--edge);margin-top:10px;padding-top:10px;line-height:1.35}
+.calendar{margin:16px 0 24px}
+#months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin:10px 0}
+#main .month{padding:5px;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.month svg{width:100%;height:57px;fill:#199d8b}
+#main .month:hover{background:var(--wash);color:var(--accent)}
+.month[aria-pressed=true] svg{fill:#48d6bb}
+#main .month:disabled{opacity:.55;cursor:default}
+#main #notes{margin:8px 0}
+#reports{list-style:none;margin:12px 0;padding:0}
+#reports>li{padding:20px 24px;overflow-wrap:anywhere}
+#reports>li+li{border-top:1px solid var(--edge)}
+#main h3{font-size:19px;margin:7px 0;letter-spacing:-.015em}
+.record,.actions{justify-content:start;gap:8px 16px}
+.record time{margin-left:auto}
+#reports summary{color:var(--accent);cursor:pointer;font-weight:600;margin:8px 0}
+#reports details{max-width:85ch}
+#reports details p{margin:10px 0}
+#main .plain{border:none;background:transparent;color:var(--accent);padding:0;min-height:30px;text-decoration:underline}
+#context:not(:empty){padding:14px;border-radius:10px;background:var(--wash);overflow-wrap:anywhere}
+#main .foot{margin-top:22px}
+@media(max-width:900px){.world{grid-template-columns:1fr}.atlas-tools{grid-template-columns:repeat(3,1fr)}#months{grid-template-columns:repeat(6,1fr)}.geo{padding:16px}}
+@media(max-width:560px){#main{width:calc(100% - 28px);padding-top:20px}.atlas-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.atlas-tools label:first-child{grid-column:1/-1}#main .tabs button{font-size:13px;padding:8px}.links{gap:10px;font-size:13px}.calendar,.mix,#reports>li{padding:14px}.legend,#coverage{font-size:12px}.line{gap:6px}.record time{margin:0}#main .month{font-size:12px;padding:1px}#months{gap:4px}.geo{padding:12px}.calendar h2{font-size:17px!important}}
+.archive-links{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 25px}
+.archive-links a{background:var(--surface);border-radius:8px;padding:8px 14px;border:1px solid var(--edge)}
+#main .archive-title{margin:15px 0}
+#main .archive-group{margin-top:25px}
+#main .archive-copy{margin:16px 0}
+@media(min-width:1090px){.bar .nav a{font-size:15px}.bar .site-search input{width:7.25rem}}
+#refine{display:none}
+@media(max-width:560px){
+#main{padding-top:13px}
+#main #refine{display:block;width:100%;margin-bottom:12px;text-align:left}
+#refine[aria-expanded=false]+#filters{display:none}
+#refine::after{content:"+";float:right}
+#refine[aria-expanded=true]::after{content:"−"}
+#main .controls{margin:14px 0 8px}
+#main .intro{gap:4px}
+#main #context:not(:empty){margin-bottom:10px}
+#main .tabs button{font-size:12px;padding:7px 6px;min-height:38px}
+#main #modes{display:grid;grid-template-columns:auto 1fr auto;width:100%}
+#main .tabs:last-child{width:100%;display:grid;grid-template-columns:1fr 1fr}
+#main .geo h2{font-size:17px}
+.bar.wrap{width:calc(100% - 28px);gap:6px;padding:8px 0}
+.bar .brand{font-size:16px}
+.bar .site-search input{width:70px;padding:5px;font-size:13px}
+.bar .nav a{font-size:14px}
+}
+#main #refine{overflow-wrap:anywhere}
+#reports dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:14px;border-radius:10px;background:var(--bg)}
+#reports dd{margin:0;color:var(--muted)}

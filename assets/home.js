@@ -47,7 +47,7 @@
             h("span", { text: T.ago(i.last_reported) }),
             h("span", { text: T.plural(i.sources.length, "source") })))));
     });
-    if (!incidents.length) il.append(h("li", { class: "empty", text: inc ? "No incidents recorded yet. The tracker scans the news every hour." : "Incidents could not be loaded." }));
+    if (!incidents.length) il.append(h("li", { class: "empty", text: inc ? "No incidents recorded yet. The tracker scans public reports every 30 minutes." : "Incidents could not be loaded." }));
 
     /* exploited vulnerabilities */
     var kl = $("home-kev");

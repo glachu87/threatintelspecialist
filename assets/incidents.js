@@ -60,7 +60,7 @@
         h("p", { class: "meta" },
           i.organisation ? h("span", { text: i.organisation }) : null,
           h("span", { text: i.type }),
-          i.sector && i.sector !== "Other" ? h("span", { text: i.sector }) : null,
+          i.sector && i.sector !== "Unknown" ? h("span", { text: i.sector }) : null,
           i.country ? h("span", { text: i.country }) : null,
           h("span", { text: "First reported " + T.date(i.first_reported, true) }),
           h("span", { text: T.plural(sources.length, "source") }),
@@ -454,7 +454,7 @@
     }
     var previousRows = windowRows(analyticsDays, 1);
     var sectorRise = topRiser(currentRows, previousRows, function (i) {
-      return i.sector && i.sector !== "Other" ? i.sector : "";
+      return i.sector && i.sector !== "Unknown" ? i.sector : "";
     });
     var actorRise = topRiser(currentRows, previousRows, function (i) { return i.threat_actor || ""; });
     var confirmedNow = currentRows.filter(function (i) { return i.status === "confirmed"; }).length;
@@ -523,7 +523,7 @@
     renderTrend(rows);
     renderVerification(rows);
 
-    var knownSector = rows.filter(function (i) { return i.sector && i.sector !== "Other"; });
+    var knownSector = rows.filter(function (i) { return i.sector && i.sector !== "Unknown"; });
     var knownCountry = rows.filter(function (i) { return !!i.country; });
     var knownActor = rows.filter(function (i) { return !!i.threat_actor; });
 
