@@ -227,7 +227,7 @@
   function csv() {
     function cell(v) {
       v = v == null ? "" : String(v);
-      if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;  // stop spreadsheets treating text as a formula
+      if (/^\s*[=+@-]/.test(v)) v = "'" + v;  // stop spreadsheets treating text as a formula
       return '"' + v.replace(/"/g, '""') + '"';
     }
     var lines = [["Organisation", "Incident", "Evidence", "First reported", "Confirmed", "Industry", "Type", "Attacker (claimed or attributed)", "Summary", "Lessons", "Lessons basis", "Sources"].map(cell).join(",")];

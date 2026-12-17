@@ -122,6 +122,7 @@
 
   function csvCell(value) {
     var s = String(value == null ? "" : value);
+    if (/^\s*[=+@-]/.test(s)) s = "'" + s;
     return /[",\n\r]/.test(s) ? "\"" + s.replace(/"/g, "\"\"") + "\"" : s;
   }
 

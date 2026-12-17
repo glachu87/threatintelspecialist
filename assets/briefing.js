@@ -162,6 +162,7 @@
   function queue(data,kev,render){
     const end=day(data.kev.updated)-1;
     const options=kev?[
+      ['week','Last 7 UTC dates',v=>day(v.added)>day(data.updated)-7&&day(v.added)<=day(data.updated)],
       ['cisa-30','CISA · 30 days',v=>range(v,end,30)],
       ['prepatch','EU report before fix',pre],
       ['paired','Both before EU fix',v=>pre(v)&&day(cisa(v))<day(v.eu_patched)],
@@ -186,7 +187,7 @@
     return selected[2];
   }
   function csv(rows){
-    const cols=['cve','vendor','product','publisher','name','description','severity','score','vector','published','added','cisa_added','eu_reported','eu_patched','catalogs','kev','ransomware','epss','epss_pct','due','action','cisa_minus_cve_days','eu_fix_minus_report_days','record'];
+    const cols=['cve','vendor','product','publisher','name','description','severity','score','vector','published','added','cisa_added','eu_reported','eu_patched','catalogs','kev','ransomware','epss','epss_seen','epss_pct','first_seen','last_seen','recovered','due','action','cisa_minus_cve_days','eu_fix_minus_report_days','record'];
     const cell=x=>'"'+String(x??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
     const lines=rows.map(v=>cols.map(k=>cell(k==='cisa_minus_cve_days'?(Number.isFinite(lag(v))?lag(v):''):k==='eu_fix_minus_report_days'?(v.eu_patched&&v.eu_reported?day(v.eu_patched)-day(v.eu_reported):''):k==='record'?'https://www.cve.org/CVERecord?id='+v.cve:k==='cisa_added'?cisa(v):k==='kev'?v.kev??!!v.added:v[k])).join(','));
     const url=URL.createObjectURL(new Blob(['\uFEFF'+[cols.join(','),...lines].join('\r\n')],{type:'text/csv;charset=utf-8'}));

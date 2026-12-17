@@ -34,6 +34,7 @@
     {
       "name": "Help Net Security",
       "url": "https://www.helpnetsecurity.com/feed/",
+      "fallback": "https://feeds.feedburner.com/HelpNetSecurity",
       "kind": "news"
     },
     {

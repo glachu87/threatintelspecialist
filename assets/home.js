@@ -1,84 +1,48 @@
-// Today page: a short briefing built from the three data files.
-(function () {
-  "use strict";
-  var T = window.TIS, h = T.h;
-  var $ = function (id) { return document.getElementById(id); };
-  $("today-date").textContent = T.date(new Date().toISOString());
+(() => {
+  'use strict';
+  const T=window.TIS,h=T.h,$=id=>document.getElementById(id);
+  const txt=(tag,text,cls)=>h(tag,{text,class:cls});
+  const link=(href,text)=>h('a',{href,text});
 
-  function get(name) { return T.data(name).catch(function () { return null; }); }
-
-  Promise.all([get("news"), get("vulnerabilities"), get("incidents"), get("posts")]).then(function (r) {
-    var news = r[0], vulns = r[1], inc = r[2], posts = r[3];
-    var headlines = news ? news.items : [];
-    var kev = vulns ? vulns.kev.items : [];
-    var incidents = inc ? inc.incidents : [];
-
-    /* the one-paragraph briefing */
-    var brief = $("brief");
-    var day = headlines.filter(function (n) { return T.daysSince(n.published) <= 1; }).length;
-    var kevWeek = kev.filter(function (v) { return T.daysSince(v.added) <= 7; }).length;
-    var incWeek = incidents.filter(function (i) { return T.daysSince(i.first_reported) <= 7; });
-    var conf = incWeek.filter(function (i) { return i.status === "confirmed"; }).length;
-    if (!news && !vulns && !inc) {
-      brief.textContent = "Today's data could not be loaded. Reload the page to try again.";
-    } else {
-      var parts = [
-        h("b", { text: T.plural(day, "new headline") }), " in the last 24 hours. ",
-        h("b", { text: T.plural(kevWeek, "vulnerability", "vulnerabilities") }),
-        " added to the list of flaws attackers are actively using this week. ",
-        h("b", { text: T.plural(incWeek.length, "incident") }), " reported this week"];
-      if (incWeek.length) parts.push(", ", h("b", { text: conf + " confirmed" }), " and ", h("b", { text: (incWeek.length - conf) + " not yet confirmed" }));
-      parts.push(".");
-      brief.replaceChildren.apply(brief, parts);
-      var updated = (news && news.updated) || (vulns && vulns.updated);
-      if (updated) $("fresh").textContent = "Data refreshed " + T.ago(updated) + ".";
+  const number=n=>n.toLocaleString('en-GB');
+  T.data('today').then(d=>{
+    const a=d.current,b=d.previous,states=['confirmed','corroborated','reported','claimed','disputed'];
+    const latest=d.start+' to '+d.updated.slice(0,10);
+    $('today-date').textContent='Weekly briefing  /  '+latest;
+    $('fresh').textContent=(d.source_count-d.failed.length)+'/'+d.source_count+' sources responding · '+T.ago(d.updated);
+    $('fresh').title=d.failed.join(', ')||'All monitored sources responded';
+    $('asof').textContent='Seven UTC dates including today, compared with the previous seven. Today is partial. '+(T.daysSince(d.updated)>0.25?'Refresh delayed. Check source status. ':'')+(d.failed.length?'Unavailable at last check: '+d.failed.join(', ')+'.':'');
+    const change=a.incidents-b.incidents;
+    const strong=o=>(o.states.confirmed||0)+(o.states.corroborated||0);
+    const size=strong(a),lead=Object.entries(a.sectors)[0];
+    $('brief').textContent='Incident reports '+(change===0?'held steady at '+a.incidents:(change>0?'rose':'fell')+' from '+b.incidents+' to '+a.incidents)+'. '+(a.states.claimed||0)+' are unverified claims. '+size+' have official acknowledgement or independent corroboration, compared with '+strong(b)+' previously.';
+    const tile=(title,v,previous,href)=>h('a',{href},txt('span',title),txt('b',number(v)),txt('small',number(previous)+' previously →'));
+    const sectors=lead?lead[0]+' accounts for '+lead[1]+' of '+a.sector_known+' confirmed or corroborated reports with a known sector. '+(size-a.sector_known)+' lack a sector.':'Sector coverage is insufficient for comparison.';
+    const strip=h('div',{class:'evidence-strip','aria-hidden':'true'});
+    const labels=h('div',{class:'evidence-labels'});
+    for(const key of states){
+      const n=a.states[key]||0;
+      if(n){const band=h('i');band.style.flex=String(n);band.style.backgroundColor='var(--'+key+')';strip.append(band);}
+      const tag=link('/incidents/?period=7d&status='+key,key+' '+n);
+      tag.style.borderColor='var(--'+key+')';labels.append(tag);
     }
-
-    /* incidents */
-    var il = $("home-incidents");
-    il.replaceChildren();
-    incidents.slice(0, 6).forEach(function (i) {
-      il.append(h("li", { class: "incident" },
-        T.status(i.status),
-        h("div", null,
-          h("p", { class: "row-title" }, h("a", { href: "/incidents/?q=" + encodeURIComponent(i.id), text: i.title })),
-          h("p", { class: "meta" },
-            h("span", { text: i.type }),
-            h("span", { text: T.ago(i.last_reported) }),
-            h("span", { text: T.plural(i.sources.length, "source") })))));
-    });
-    if (!incidents.length) il.append(h("li", { class: "empty", text: inc ? "No incidents recorded yet. The tracker scans public reports every 30 minutes." : "Incidents could not be loaded." }));
-
-    /* exploited vulnerabilities */
-    var kl = $("home-kev");
-    kl.replaceChildren();
-    kev.slice(0, 6).forEach(function (v) {
-      kl.append(h("li", null,
-        h("p", { class: "row-title" }, h("a", { href: "/vulnerabilities/?q=" + encodeURIComponent(v.cve), text: v.name || (v.vendor + " " + v.product) })),
-        h("p", { class: "meta" },
-          h("span", { class: "cve", text: v.cve }),
-          h("span", { text: "added " + T.ago(v.added) }),
-          v.ransomware ? h("span", { class: "flag danger", text: "Used by ransomware" }) : null)));
-    });
-    if (!kev.length) kl.append(h("li", { class: "empty", text: "The exploited-vulnerability list could not be loaded." }));
-
-    /* headlines */
-    var nl = $("home-news");
-    nl.replaceChildren();
-    headlines.slice(0, 10).forEach(function (n) {
-      nl.append(h("li", null,
-        h("p", { class: "row-title" }, T.ext(n.link, n.title)),
-        h("p", { class: "meta" }, h("span", { text: n.source }), h("span", { text: T.ago(n.published) }))));
-    });
-    if (!headlines.length) nl.append(h("li", { class: "empty", text: "Headlines could not be loaded." }));
-
-    /* writeups */
-    var pl = $("home-posts");
-    pl.replaceChildren();
-    (posts ? posts.posts : []).slice(0, 3).forEach(function (p) {
-      pl.append(h("li", null,
-        h("p", { class: "row-title" }, h("a", { href: T.local(p.url), text: p.title })),
-        h("p", { class: "meta" }, h("span", { text: T.date(p.date, true) }))));
-    });
-  });
+    $('pulse').replaceChildren(h('div',{class:'pulse-row'},
+      tile('Incident reports',a.incidents,b.incidents,'/incidents/?period=7d'),
+      tile('Confirmed',a.states.confirmed||0,b.states.confirmed||0,'/incidents/?period=7d&status=confirmed'),
+      tile('Exploited CVEs listed',a.exploited,b.exploited,'/vulnerabilities/?tab=kev&focus=week')),
+      strip,labels,h('div',{class:'priorities'},
+        h('div',null,txt('b','Risk owners'),txt('p',sectors+' Check supplier dependencies before drawing conclusions about your own exposure.')),
+        h('div',null,txt('b','Security teams'),txt('p',d.known+' recent high or critical CVEs also appear in exploited catalogues. Check those first. '+d.critical+' critical CVEs have a network vector. These groups can overlap.'))));
+    function reports(strongOnly){
+      const rows=strongOnly?d.verified:d.incidents;
+      $('home-incidents').replaceChildren(...rows.map(i=>h('li',{class:'incident'},T.status(i.status),h('div',null,
+        h('p',{class:'row-title'},link('/incidents/?q='+encodeURIComponent(i.id),i.title)),txt('p',i.type+' · '+T.date(i.first_reported,true),'meta')))));
+      if(!rows.length)$('home-incidents').append(txt('li','No records in this view.'));
+      document.querySelectorAll('#home-switch button').forEach((btn,j)=>{btn.setAttribute('aria-pressed',String(strongOnly===(j===0)));btn.onclick=()=>reports(j===0);});
+    }
+    reports(true);
+    $('home-news').replaceChildren(...d.news.map(n=>h('li',null,h('p',{class:'row-title'},T.ext(n.link,n.title)),txt('p',n.source+' · '+T.ago(n.published),'meta'))));
+    $('home-kev').replaceChildren(...d.exploited.map(v=>h('li',null,h('p',{class:'row-title'},link('/vulnerabilities/?q='+encodeURIComponent(v.cve),v.name||v.vendor+' '+v.product)),txt('p',v.cve+' · '+T.date(v.added,true)+(v.ransomware?' · Ransomware link':''),'meta'))));
+  }).catch(()=>{T.failed($('brief'),'briefing');for(const id of ['home-kev','home-news','home-incidents'])$(id).replaceChildren(txt('li','Open the full section for details.'));});
+  T.data('posts').then(d=>$('home-posts').replaceChildren(...d.posts.slice(0,4).map(v=>h('li',null,link(T.local(v.url),v.title),txt('p',v.minutes+' min read','meta'))))).catch(()=>T.failed($('home-posts'),'guides'));
 })();

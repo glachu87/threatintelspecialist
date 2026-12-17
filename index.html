@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Threat Intel Specialist — cybersecurity news, vulnerabilities and incidents, updated hourly</title>
+<title>Threat Intel Specialist — cybersecurity news, vulnerabilities and incidents, updated throughout the day</title>
 <meta name="description" content="What is happening in cybersecurity today: the latest news, the vulnerabilities attackers are using, and a tracker of confirmed and unconfirmed incidents. Free, in plain language.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://www.threatintelspecialist.com/">
-<meta property="og:title" content="Threat Intel Specialist — cybersecurity news, vulnerabilities and incidents, updated hourly">
+<meta property="og:title" content="Threat Intel Specialist — cybersecurity news, vulnerabilities and incidents, updated throughout the day">
 <meta property="og:description" content="What is happening in cybersecurity today: the latest news, the vulnerabilities attackers are using, and a tracker of confirmed and unconfirmed incidents. Free, in plain language.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.threatintelspecialist.com/">
@@ -25,17 +25,19 @@
 <main id="main">
 <div class="wrap">
   <section class="today">
-    <time id="today-date"></time>
+    <div class="overline"><time id="today-date"></time><a id="fresh" href="/about/#sources"></a></div>
     <h1>Cybersecurity today</h1>
     <p class="brief" id="brief">Loading today's briefing…</p>
-    <p class="fresh" id="fresh"></p>
+    <div id="pulse"></div>
+    <div class="jump-links"><a href="/incidents/?mode=strong&period=7d">Confirmed and corroborated reports</a><a href="/vulnerabilities/?tab=new&amp;focus=known">Triage new exploited CVEs</a><a href="/incidents/?ot=1&amp;period=30d">Critical infrastructure</a><a href="/vulnerabilities/history/">CVE archive</a></div>
+    <p id="asof"></p>
   </section>
   <div class="board">
     <div>
       <section class="lane" aria-labelledby="h-inc">
-        <div class="lane-head"><h2 id="h-inc">Incidents</h2><a href="/incidents/">Explore incidents →</a></div>
-        <p class="lane-note">A solid mark means the organisation or an authority has acknowledged it. A hollow mark means it is a claim or an unverified report.</p>
-        <ul class="rows" id="home-incidents"><li class="empty">Loading…</li></ul>
+        <div class="lane-head"><h2 id="h-inc">Incident reports</h2><a href="/incidents/">Explore incidents →</a></div>
+        <p class="lane-note">Confirmed means an official acknowledgement. Corroborated means multiple independent reports. Claims remain unverified.</p>
+        <div class="seg" id="home-switch"><button aria-pressed="true">Confirmed + corroborated</button><button aria-pressed="false">Latest</button></div><ul class="rows" id="home-incidents"><li class="empty">Loading…</li></ul>
       </section>
       <section class="lane" aria-labelledby="h-news">
         <div class="lane-head"><h2 id="h-news">Latest headlines</h2><a href="/news/">All news</a></div>
@@ -44,8 +46,8 @@
     </div>
     <div>
       <section class="lane" aria-labelledby="h-kev">
-        <div class="lane-head"><h2 id="h-kev">Being exploited now</h2><a href="/vulnerabilities/">All vulnerabilities</a></div>
-        <p class="lane-note">Software flaws with evidence of real attacks. If you run one of these products, update it.</p>
+        <div class="lane-head"><h2 id="h-kev">Known exploitation</h2><a href="/vulnerabilities/">All vulnerabilities</a></div>
+        <p class="lane-note">Check affected versions and exposure. Follow vendor guidance and validate the fix with the service owner.</p>
         <ul class="rows" id="home-kev"><li class="empty">Loading…</li></ul>
       </section>
       <section class="lane" aria-labelledby="h-learn">

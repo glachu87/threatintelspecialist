@@ -44,12 +44,12 @@ USER_AGENT = "ThreatIntelSpecialistBot/2.0 (+https://www.threatintelspecialist.c
 MAX_BYTES = 30 * 1024 * 1024
 
 NEWS_KEEP_DAYS = 45
-NEWS_MAX_ITEMS = 700
 SUMMARY_CHARS = 220
 BREACHSENSE_ARCHIVE = os.path.join(ROOT, "breachsense_2025_incidents.csv")
 BREACHSENSE_SOURCE_URL = "https://github.com/glachu87/threatintelspecialist/blob/main/breachsense_2025_incidents.csv"
 RANSOMWARE_LIVE_ALL_URLS = (
     "https://api.ransomware.live/v2/allcyberattacks",
+    "https://api.ransomware.live/v2/recentcyberattacks",
     "https://api.ransomware.live/allcyberattacks",
 )
 RANSOMWARE_LIVE_RECENT_URLS = (
@@ -254,7 +254,17 @@ def collect_news(sources: list[dict], previous: dict, status: dict, fetch=http_g
     for src in sources:
         entry = {"name": src["name"], "kind": src.get("kind", "news"), "url": src["url"], "checked": iso(now)}
         try:
-            parsed = parse_feed(fetch(src["url"]))
+            try:
+                parsed = parse_feed(fetch(src["url"]))
+                if not parsed:
+                    raise ValueError("Empty feed")
+            except Exception:
+                if not src.get("fallback"):
+                    raise
+                parsed = parse_feed(fetch(src["fallback"]))
+                if not parsed:
+                    raise ValueError("Empty fallback feed")
+                entry["fallback_used"] = True
             added = 0
             for it in parsed[:60]:
                 published = it["published"] or now
@@ -281,7 +291,7 @@ def collect_news(sources: list[dict], previous: dict, status: dict, fetch=http_g
         status["feeds"].append(entry)
     kept = [i for i in items.values() if (parse_date(i["published"]) or now) >= cutoff]
     kept.sort(key=lambda i: i["published"], reverse=True)
-    return {"updated": iso(now), "items": kept[:NEWS_MAX_ITEMS]}
+    return {"updated": iso(now), "items": kept}
 
 
 def _json_list(doc, *keys: str) -> list[dict]:
@@ -1391,7 +1401,7 @@ def save_incidents_csv(path: str, incidents: list[dict]) -> None:
         writer.writeheader()
         for inc in incidents:
             sources = inc.get("sources", [])
-            writer.writerow({
+            record = {
                 "id": inc.get("id", ""),
                 "headline": inc.get("title", ""),
                 "organisation": inc.get("organisation") or "",
@@ -1409,7 +1419,9 @@ def save_incidents_csv(path: str, incidents: list[dict]) -> None:
                 "source_kinds": " | ".join(sorted({src.get("kind", "") for src in sources if src.get("kind")})),
                 "sources": " | ".join(src.get("name", "") for src in sources),
                 "source_urls": " | ".join(src.get("link", "") for src in sources),
-            })
+            }
+            writer.writerow({k: ("'" + str(v) if re.match(r"^\s*[=+@-]", str(v)) else v)
+                             for k, v in record.items()})
     os.replace(tmp, path)
 
 
@@ -1443,7 +1455,11 @@ def main() -> int:
     )
     save_json(os.path.join(DATA, "incidents.json"), incidents)
     from incident_views import public_rows
-    save_incidents_csv(os.path.join(DATA, "incidents.csv"), public_rows(incidents["incidents"]))
+    from tracking import retain, overview
+    public = public_rows(incidents["incidents"])
+    save_incidents_csv(os.path.join(DATA, "incidents.csv"), public)
+    retain(DATA, vulns)
+    overview(DATA, vulns, public, news, status)
     print(f"  {len(incidents['incidents'])} incidents ({incidents['new_in_last_scan']} new, "
           f"{incidents['archive_added_in_last_scan']} archive rows, "
           f"{incidents['verification_changes_in_last_scan']} verification changes)")

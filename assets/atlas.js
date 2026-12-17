@@ -113,9 +113,28 @@
       (!org||org===i.organisation)&&(!saved||watch.has(i.organisation))&&(!ot||relevant(i))&&
       (!state||i.status===state)&&(!mode||(mode==='strong')===states.slice(0,2).includes(i.status))&&
       (!sector||sector===i.sector)&&(!type||type===i.type)&&(!params.country||params.country===i.country)&&
-      (!q||T.matches([i.id,...(i.duplicate_ids||[]),i.organisation,i.title,i.summary,i.threat_actor,i.sector,i.type,i.why_it_matters].join(' '),q)));
+      (!q||T.matches([i.id,...(i.duplicate_ids||[]),i.organisation,i.title,i.summary,i.threat_actor,i.sector,i.type,i.why_it_matters,i.country,country(i.country)].join(' '),q)));
     const cutoff=/^\d+d$/.test(period)?new Date(Date.parse(anchor)-(parseInt(period)-1)*86400000).toISOString().slice(0,10):null;
     filtered=base.filter(i=>cutoff?i.first_reported.slice(0,10)>=cutoff&&i.first_reported.slice(0,10)<=anchor:i.first_reported.startsWith(period));
+    let movement=$('movement');
+    if(!movement){
+      movement=h('section',{id:'movement',class:'topic-box'});
+      document.querySelector('.world').after(movement);
+    }
+    movement.replaceChildren(h('h2',{text:'How the evidence changed'}));
+    const revised=filtered.filter(i=>i.history?.length>1&&i.history[0].status!==i.status);
+    const upgraded=revised.filter(i=>i.status==='confirmed');
+    const timing=upgraded.map(i=>Date.parse(i.history.find(x=>x.status==='confirmed')?.date?.slice(0,10))-Date.parse(i.first_reported.slice(0,10))).filter(t=>Number.isFinite(t)&&t>=0).sort((a,b)=>a-b);
+    const m=Math.floor(timing.length/2);
+    const middle=timing.length?(timing[m]+timing[Math.floor((timing.length-1)/2)])/172800000:null;
+    if(cutoff){
+      const from=new Date(Date.parse(cutoff)-parseInt(period)*86400000).toISOString().slice(0,10);
+      const earlier=base.filter(i=>i.first_reported.slice(0,10)>=from&&i.first_reported.slice(0,10)<cutoff);
+      const count=(arr,k)=>arr.filter(i=>i.status===k).length;
+      movement.append(h('p',{text:'Previous '+parseInt(period)+' days → selected period, including the latest partial date. Reports '+n(earlier.length)+' → '+n(filtered.length)+'. Confirmed '+count(earlier,'confirmed')+' → '+count(filtered,'confirmed')+'. Claims '+count(earlier,'claimed')+' → '+count(filtered,'claimed')+'. Both periods use current evidence labels.'}));
+    }
+    movement.append(h('p',{text:n(revised.length)+' records now have a different label from their first signal. '+upgraded.length+' progressed to confirmed.'+(middle!==null?' Median interval from first report to confirmation evidence was '+middle+(middle===1?' day':' days')+' across '+timing.length+' valid date pairs.':'')+' Missing history and unresolved cases limit this comparison.'}));
+    if(revised.length)movement.append(h('details',null,h('summary',{text:'Review changed labels'}),h('ul',null,revised.map(i=>h('li',null,h('a',{href:'/incidents/?q='+encodeURIComponent(i.id),text:i.title}),' · '+label(i.history[0].status)+' → '+label(i.status))))));
     $('total').textContent=n(filtered.length);
     $('states').replaceChildren();$('stack').replaceChildren();
     states.forEach((s,j)=>{
@@ -129,6 +148,10 @@
     drawMap();calendar(base);
     $('notes').textContent=n(filtered.length)+' reports · Newest first · Dates use first public reporting (UTC)';
     T.paged($('reports'),$('next'),filtered,report,20,saved&&!watch.size?'Your watchlist is empty. Switch off Watchlist and select Watch under an organisation.':'No matching reports. Reset filters to see all records.');
+    if(filtered.length===1&&q.toUpperCase()===filtered[0].id){
+      const details=$('reports').querySelector('details');if(details)details.open=true;
+      if(!window.didJump){window.didJump=true;$('desk').hidden=false;requestAnimationFrame(()=>$('reports').scrollIntoView());}
+    }
     $('csv').disabled=$('json').disabled=!filtered.length;
   }
   function download(format){

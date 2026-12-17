@@ -180,7 +180,7 @@
     ["/news/", "News", "news"],
     ["/vulnerabilities/", "Vulnerabilities", "vulnerabilities"],
     ["/incidents/", "Incidents", "incidents"],
-    ["/incidents/history/", "History", "history"],
+    ["/incidents/history/", "Incident history", "history"],
     ["/blog/", "Blog", "blog"],
     ["/about/", "About", "about"],
   ];
@@ -233,7 +233,7 @@
     host.replaceChildren(h("div", { class: "wrap" },
       h("p", null, "Threat Intel Specialist gathers public cybersecurity reporting in one place. Headlines link to their original publishers. ",
         h("a", { href: "/about/", text: "How this site works" }), "."),
-      h("ul", null, NAV.slice(1, -1).concat([ABOUT_TABS[1], NAV[NAV.length - 1]]).map(function (n) { return h("li", null, h("a", { href: n[0], text: n[1] })); }))));
+      h("ul", null, NAV.slice(1, -1).concat([["/vulnerabilities/history/", "CVE history"], ["/about/#sources","Source status"], ABOUT_TABS[1], NAV[NAV.length - 1]]).map(function (n) { return h("li", null, h("a", { href: n[0], text: n[1] })); }))));
   }
 
   /* Google Analytics (same property the site used before). */

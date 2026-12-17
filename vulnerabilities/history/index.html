@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vulnerability history and publication archive — Threat Intel Specialist</title>
+<meta name="description" content="Search high and critical CVEs retained by month and compare them with current exploitation evidence.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://www.threatintelspecialist.com/vulnerabilities/history/">
+<meta property="og:title" content="Vulnerability history and publication archive — Threat Intel Specialist">
+<meta property="og:description" content="Search high and critical CVEs retained by month and compare them with current exploitation evidence.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.threatintelspecialist.com/vulnerabilities/history/">
+<link rel="icon" href="/images/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/briefing.css">
+</head>
+<body data-page="vulnerabilities">
+<a class="skip" href="#main">Skip to content</a>
+<header id="site-header"></header>
+<main id="main"><div class="wrap">
+<header class="page-head"><p class="eyebrow">Publication archive</p>
+<h1>Vulnerability history</h1>
+<p id="coverage">Loading archive…</p>
+<div class="jump-links"><a href="/vulnerabilities/">Executive briefing</a><a href="/vulnerabilities/?tab=kev">Current exploited catalogue</a><a href="/data/observations.json">Daily totals (JSON)</a></div></header>
+<section class="topic-box"><h2>How to read this archive</h2>
+<p>These are high and critical CVEs observed in the NVD feed. Earlier snapshots were capped, and missing records cannot establish a decline. A CVE can change after collection. Verify the latest vendor guidance before acting.</p>
+<p>Publication month groups records by their NVD dates. The exploitation filter checks today’s available US and EU catalogues. An absent match does not establish safety.</p></section>
+<div class="filters"><label>Publication month<select id="month"></select></label>
+<label class="grow">Search the selected month<input type="search" id="query" placeholder="CVE, publisher or product"></label>
+<label>Severity<select id="level"><option value="">High and critical</option><option>Critical</option><option>High</option></select></label>
+<label class="check"><input type="checkbox" id="known"> Currently listed as exploited</label>
+<button id="save" class="btn" disabled>Export CSV</button></div>
+<div class="tiles" id="figures"></div>
+<p class="count" id="matches" aria-live="polite"></p>
+<div class="list"><div class="rows" id="archive-list"></div></div><p class="more"><button id="next" class="btn" hidden>Show more</button></p>
+</div></main><footer id="site-footer"></footer>
+<script src="/assets/site.js"></script><script src="/assets/briefing.js"></script><script src="/assets/cve-history.js"></script></body></html>

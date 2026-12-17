@@ -7,7 +7,9 @@
   var items = [];
 
   function row(n) {
+    const ids=[...new Set(((n.title+" "+n.summary).match(/CVE-\d{4}-\d{4,}/gi)||[]).map(id=>id.toUpperCase()))];
     return h("li", null,
+      ids.length?h("div",{class:"jump-links"},ids.slice(0,4).map(id=>h("a",{href:"/search/?q="+id,text:"Check "+id}))):null,
       h("p", { class: "row-title" }, T.ext(n.link, n.title)),
       n.summary ? h("p", { class: "excerpt", text: n.summary }) : null,
       h("p", { class: "meta" },
@@ -38,6 +40,17 @@
 
   T.data("news").then(function (d) {
     items = d.items;
+    const node=$("topics-now"),end=Date.parse(d.updated);
+    const totals=new Map();
+    const current=items.filter(n=>end-Date.parse(n.published)>=0 && end-Date.parse(n.published)<86400000);
+    for(const n of current)for(const t of n.topics||[])totals.set(t,1+(totals.get(t)||0));
+    const top=[...totals].sort((a,b)=>b[1]-a[1]).slice(0,6);
+    if(top.length){
+      node.hidden=false;
+      node.append(h("h2",{text:"Coverage in the last 24 hours"}),
+        h("p",{text:current.length+" headlines from "+new Set(current.map(n=>n.source)).size+" sources. A headline may cover several topics. Select a topic to view its recent coverage."}),
+        h("div",{class:"news-topics"},top.map(([name,n])=>h("a",{text:name+" · "+n,href:"/news/?topic="+encodeURIComponent(name)}))));
+    }
     T.fill(topic, T.unique([].concat.apply([], items.map(function (n) { return n.topics || []; }))), "All topics");
     T.fill(source, T.unique(items.map(function (n) { return n.source; })), "All sources");
     kind.replaceChildren(h("option", { value: "", text: "All types" }));
