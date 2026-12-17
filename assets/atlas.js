@@ -132,6 +132,34 @@
       const earlier=base.filter(i=>i.first_reported.slice(0,10)>=from&&i.first_reported.slice(0,10)<cutoff);
       const count=(arr,k)=>arr.filter(i=>i.status===k).length;
       movement.append(h('p',{text:'Previous '+parseInt(period)+' days → selected period, including the latest partial date. Reports '+n(earlier.length)+' → '+n(filtered.length)+'. Confirmed '+count(earlier,'confirmed')+' → '+count(filtered,'confirmed')+'. Claims '+count(earlier,'claimed')+' → '+count(filtered,'claimed')+'. Both periods use current evidence labels.'}));
+      const counts=new Map();
+      for(const [idx,group] of [earlier,filtered].entries()){
+        for(const rec of group){
+          const name=rec.sources?.[0]?.name||'Unattributed';
+          if(!counts.has(name))counts.set(name,[0,0]);
+          counts.get(name)[idx]++;
+        }
+      }
+      const groups=[...counts].map(([name,[prior,current]])=>({name,prior,current,diff:current-prior}));
+      const change=filtered.length-earlier.length;
+      groups.sort((a,b)=>change<0?a.diff-b.diff:b.diff-a.diff);
+      const lead=groups[0];
+      if(lead&&lead.diff&&change){
+        const share=lead.diff/change;
+        const explanation=share>0&&share<=1?' That accounts for '+Math.round(share*100)+'% of the net '+(change>0?'increase':'decrease')+' in reports.':' Other sources moved in the opposite direction.';
+        movement.append(h('p',null,h('strong',{text:'Largest contributor. '}),lead.name+' went from '+n(lead.prior)+' to '+n(lead.current)+'.'+explanation+' Collection changes and backfills can alter these totals. They do not measure the underlying attack rate.'));
+      }
+      if(groups.length){
+        const largest=Math.max(1,...groups.map(g=>Math.abs(g.diff)));
+        const details=h('details',{class:'source-shifts'},h('summary',{text:'Compare reporting sources'}),
+          h('p',{text:'Each record is assigned to its first stored source. Bars show the size of the change. The signed number shows direction.'}));
+        for(const g of groups){
+          const bar=h('progress',{'aria-label':g.name+' absolute change',value:Math.abs(g.diff),max:largest});
+          if(g.diff<0)bar.classList.add('decline');
+          details.append(h('div',null,h('span',{text:g.name}),h('span',{text:n(g.prior)+' → '+n(g.current)}),bar,h('b',{text:(g.diff>0?'+':'')+n(g.diff)})));
+        }
+        movement.append(details);
+      }
     }
     movement.append(h('p',{text:n(revised.length)+' records now have a different label from their first signal. '+upgraded.length+' progressed to confirmed.'+(middle!==null?' Median interval from first report to confirmation evidence was '+middle+(middle===1?' day':' days')+' across '+timing.length+' valid date pairs.':'')+' Missing history and unresolved cases limit this comparison.'}));
     if(revised.length)movement.append(h('details',null,h('summary',{text:'Review changed labels'}),h('ul',null,revised.map(i=>h('li',null,h('a',{href:'/incidents/?q='+encodeURIComponent(i.id),text:i.title}),' · '+label(i.history[0].status)+' → '+label(i.status))))));
