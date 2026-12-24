@@ -182,6 +182,7 @@
     ["/incidents/", "Incidents", "incidents"],
     ["/incidents/history/", "Incident history", "history"],
     ["/blog/", "Blog", "blog"],
+    ["/general/", "General", "general"],
     ["/about/", "About", "about"],
   ];
   /* Pages that live under About: shown as sub-tabs there, and About stays highlighted in the main menu. */

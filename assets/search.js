@@ -31,7 +31,10 @@
     recent=recent.filter(v=>!matches.has(v.cve));
     const months=Object.keys(r[4]?.months||{}).sort().reverse();
     const exact=r[5]?.[q.toUpperCase()];
-    var total = inc.length + kev.length + recent.length + news.length + posts.length + (exact&&!kev.length&&!recent.length?1:0);
+    var general = [
+      {title: "Lightpath — A Journey Through Space", href: "/general/lightpath/", tags: "General astronomy science stars planets sun moon earth solar system galaxies galaxy universe milky way space interactive atlas kids"}
+    ].filter(function (item) { return T.matches(item.title + " " + item.tags, q); });
+    var total = general.length + inc.length + kev.length + recent.length + news.length + posts.length + (exact&&!kev.length&&!recent.length?1:0);
     out.replaceChildren(
       h("p", { class: "count", text: total ? T.plural(total, "result") + " for “" + q + "”" : "" }),
       r.some(i=>!i)?h("p",{class:"note",text:"Some sources could not be loaded. Results may be incomplete."}):null,
@@ -39,6 +42,9 @@
       !exact&&months.length?h("details",{class:"topic-box",open:!total||/^CVE-/i.test(q)},
         h("summary",{text:"Also search the high and critical CVE archive by publication month"}),
         h("div",{class:"jump-links"},months.map(m=>h("a",{text:m,href:"/vulnerabilities/history/?month="+m+"&q="+e})))):null,
+      section("General", "/general/", general, function (item) {
+        return h("li", null, h("p", { class: "row-title" }, h("a", { href: item.href, text: item.title })));
+      }),
       section("Incidents", "/incidents/?q=" + e, inc, function (i) {
         return h("li", { class: "incident" }, T.status(i.status), h("div", null,
           h("p", { class: "row-title" }, h("a", { href: "/incidents/?q=" + encodeURIComponent(i.id), text: i.title })),
