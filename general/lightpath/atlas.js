@@ -149,6 +149,11 @@ function loop(now){
  let dt=Math.min(.5,(now-prev)/1000);prev=now;
  if(document.hidden)return;
  if($('pop').open){
+ if(lesson&&$('illustration')){
+  if(lesson.playing){lesson.t=Math.min(10,lesson.t+dt);paintWord();
+  if(lesson.t===10){lesson.playing=false;$('lessonPlay').disabled=false;$('lessonPause').disabled=true}}
+  return
+ }
  let slider=$('time');if(film&&slider){slider.value=Math.min(+slider.max,+slider.value+dt*(+slider.max>3?22:.165));slider.oninput();if(+slider.value>=+slider.max){film=false;$('movie').textContent='↺ Replay';$('movie').disabled=false;$('freeze').disabled=true}}return}
  if(running&&!hold){sec+=dt*+$('speed').value;draw()}
 }
@@ -158,3 +163,83 @@ onresize=()=>{bg=null;$('pins').replaceChildren();draw();detail(pick)};go(2,fals
 $('dismiss').onclick=()=>$('pop').close();
 $('steps').onclick=e=>{if(e.target.dataset.level!==undefined)go(Number(e.target.dataset.level))};
 $('info').onclick=e=>{if(e.target.id==='hideFact')detail(-1)};
+
+// Short vocabulary lessons. The sky and lesson clocks run independently.
+const lessons=[
+ ['Universe','The universe is all of space and time, including everything in it. Earth, the Sun and every galaxy are part of it.','Watch the gaps grow between distant groups of galaxies as space expands.','Which contains the other two?',['A star','The universe','A galaxy'],1,'Every star and galaxy is part of the universe.'],
+ ['Galaxy','A galaxy is a huge family of stars, gas and dust held together by gravity. Our galaxy is the Milky Way.','Follow the gold star around the centre of a spiral galaxy.','What keeps a galaxy together?',['Gravity','Sunlight','Wind'],0,'Gravity pulls matter together, even across enormous distances.'],
+ ['Star','A star is a hot ball of gas that makes its own light. Deep inside the Sun, hydrogen joins together to make helium and release energy.','The light spreads out in every direction. The rings help you follow its journey.','Which one makes its own sunlight?',['Earth','The Moon','The Sun'],2,'The Sun is a star. Earth and the Moon reflect its light.'],
+ ['Orbit','An orbit is the path one object follows around another. Gravity bends its path while it keeps moving forwards.','The inner planet has a shorter path and moves faster. Count its laps.','Which finishes a lap first?',['Inner planet','Outer planet'],0,'The closer planet travels faster around the same star and covers less distance.'],
+ ['Planet','A planet is a world like Earth that travels around a star. We see planets in the night sky because they reflect sunlight.','Watch the planet spin while its star lights up one side.','What makes day turn into night?',['Earth spinning','The Sun switching off'],0,'As Earth turns, your part of the planet faces away from the Sun.'],
+ ['Moon','A moon is a natural object that orbits a planet or another small world. Earth has one Moon.','The Sun always lights half the Moon. From Earth we see different amounts of that bright half.','Why does the Moon usually change shape in our sky?',['It shrinks','Our viewing angle changes'],1,'The Moon stays round. The part of its sunlit half we can see changes.'],
+ ['Light-year','A light-year is the distance light travels in one year. That is about 9.46 trillion kilometres.','One year compressed into 10 seconds. Each tick marks three months of travel.','What does a light-year measure?',['Time','Speed','Distance'],2,'It tells us how far light goes. Light from four light-years away takes four years to reach us.']
+];
+let lesson=null;
+function showWord(index){
+ const [word,meaning,caption,question,choices,correct,why]=lessons[index];
+ if(!$('pop').open)modal('Space words','<div id="wordPanel"></div>');
+ const panel=$('wordPanel');
+ panel.innerHTML='<select aria-label="Choose a space word" id="wordChoice">'+options(lessons.map(l=>l[0]))+'</select>'+
+ '<div id="letters" aria-hidden="true"><canvas id="sparkles" width="840" height="180"></canvas></div>'+
+ '<p>'+meaning+'</p><canvas id="illustration" width="840" height="244" role="img" aria-label="'+caption+'"></canvas>'+
+ '<p class="caption">'+caption+'</p><div class="row"><button id="lessonPlay">▶ Play</button><button id="lessonPause">Ⅱ Pause</button><button id="again" aria-label="Replay letters and diagram">↺</button><button id="newWord">Next →</button></div>'+
+ '<div id="answerBox"><h3>'+question+'</h3><div class="row" id="answers"></div><p role="status" class="feedback" id="response"></p></div>';
+ $('wordChoice').selectedIndex=index;
+ $('wordChoice').onchange=e=>showWord(e.target.selectedIndex);
+ $('newWord').onclick=()=>{showWord((index+1)%lessons.length);$('wordChoice').focus()};
+ const letters=Array.from(word.toUpperCase(),ch=>{let span=document.createElement('i');span.textContent=ch;$('letters').append(span);return span});
+ choices.forEach((ch,i)=>{
+  const b=document.createElement('button');b.textContent=ch;
+  b.onclick=()=>{for(let a of $('answers').children)a.setAttribute('aria-pressed',String(a===b));
+  $('response').textContent=i===correct?'Correct! '+why:'Try again. '+why;
+  $('response').scrollIntoView({block:'nearest'})};
+  $('answers').append(b)
+ });
+ let sky=$('sparkles').getContext('2d');
+ for(let j=1;j<120;j++){sky.fillStyle=j%3?'#5e85ac':'#cefcff';sky.fillRect(j*277%840,j*j*17%179,j%3+1,j%3+1)}
+ lesson={index,letters,t:reduced?10:0,playing:!reduced&&running,ctx:$('illustration').getContext('2d')};
+ if(!lesson.playing)lesson.t=10;
+ function play(on){lesson.playing=on;$('lessonPlay').disabled=on;$('lessonPause').disabled=!on}
+ $('lessonPlay').onclick=()=>{if(lesson.t>=10)lesson.t=0;play(true)};
+ $('lessonPause').onclick=()=>play(false);
+ $('again').onclick=()=>{lesson.t=0;play(true)};
+ play(lesson.playing);paintWord();$('pop').scrollTop=0;
+}
+$('words').onclick=()=>showWord(0);
+$('pop').addEventListener('close',()=>{lesson=null});
+function paintWord(){
+ const {ctx:z,index:i,t,letters}=lesson;
+ letters.forEach((l,j)=>{
+  const u=Math.min(1,Math.max(0,(t-j*.175)/.78)),v=(1-u)**3;
+  l.style.opacity=String(Math.min(1,.12+u*1.7));
+  l.style.transform='translate('+v*70*sin(j*5)+'px,'+v*(j%2?50:-50)+'px) rotate('+v*65*cos(j)+'deg) scale('+(1-v*.76)+')';
+  l.style.color=u<1?'#86f8e3':'#effdff'
+ });
+ z.clearRect(0,0,840,244);
+ function dot(x,y,r,col){z.fillStyle=col;z.beginPath();z.arc(x,y,r,0,tau);z.fill()}
+ function track(x,y,r,h){z.strokeStyle='#496782';z.lineWidth=2;z.beginPath();z.ellipse(x,y,r,h,0,0,tau);z.stroke()}
+ function label(x,y,s){z.fillStyle='#dffaff';z.font='500 25px system-ui';z.textAlign='center';z.fillText(s,x,y)}
+ function sun(x,y,r){let g=z.createRadialGradient(x,y,0,x,y,r*2);g.addColorStop(0,'#fffadc');g.addColorStop(.48,'#ffb43a');g.addColorStop(.51,'#fc9a3966');g.addColorStop(1,'#f5912200');dot(x,y,r*2,g)}
+ for(let j=1;j<84;j++)dot(j*311%840,j*j*73%241,1.2,'#547189');
+ const a=t*tau/10;
+ if(i===0||i===1){
+ for(let k=0;k<(i?1:5);k++){
+ let x=420+(k===0?0:cos(k*pi/2+.47)*(140+22*t)),y=122+(k===0?0:sin(k*pi/2+.47)*(36+4*t)),size=i?220:54;
+ for(let j=1;j<1500;j++){
+ let r=(j*317%1501)/1501,b=(j%3)*tau/3+r*5+t*.33+.23*sin(j*19);
+ dot(x+size*r*cos(b),y+size*.48*r*sin(b),i?1.85:1,r<.21?'#ffe6a4':'#89bdffaa')}
+ sun(x,y,i?12:4);
+ if(i){track(x,y,132,63);sun(x+132*cos(a),y+63*sin(a),9)}
+ }}
+ if(i===2){for(let j=0;j<6;j++)track(420,122,(t*68+j*65)%390,(t*68+j*65)%390);sun(420,122,58)}
+ if(i===3){sun(420,122,25);[108,270].forEach((r,j)=>{track(420,122,r,r*.39);let b=a*(j?1:2.5**1.5);dot(420+r*cos(b),122-r*.39*sin(b),14,j?'#fcaa72':'#7fd5ff')})}
+ if(i===4){sun(108,122,40);dot(490,122,96,'#347bf1');z.save();z.beginPath();z.arc(490,122,96,0,tau);z.clip();
+ for(let j=0;j<540;j++){let lon=j%5*1.26+.42*sin(7*j)+a*2,lat=.65*sin(j%5*2)+.27*cos(j*4);if(cos(lon)>0)dot(490+96*sin(lon)*cos(lat),122+96*sin(lat),6,'#72c891')}
+ let shade=z.createLinearGradient(465,0,516,0);shade.addColorStop(0,'#050d2400');shade.addColorStop(1,'#050d24ed');dot(490,122,96,shade);z.restore();label(318,131,'Day');label(672,131,'Night')}
+ if(i===5){sun(66,122,32);track(342,122,100,100);dot(342,122,28,'#4599ff');let x=342-100*cos(a),y=122+100*sin(a);
+ dot(x,y,18,'#444f65');z.fillStyle='#fff6db';z.beginPath();z.arc(x,y,18,pi/2,pi*1.5);z.fill();
+ dot(667,100,76,'#253148');z.fillStyle='#fff6db';for(let v=-75;v<=75;v++){let r=sqrt(76*76-v*v);z.fillRect(667+(a<pi?r*cos(a):-r),100+v,r*(1-cos(a)),1.1)}label(667,218,'From Earth')}
+ if(i===6){let f=t/10;z.fillStyle='#374965';z.fillRect(68,110,704,4);z.fillStyle='#7ef3df';z.fillRect(68,110,704*f,4);
+ for(let k=0;k<=4;k++){z.fillRect(67+176*k,98,2,28);label(68+176*k,165,k*3+' mo')}
+ sun(68+704*f,112,10);label(420,56,(9.46*f).toFixed(2)+' trillion km');label(420,220,'12 months = 1 light-year travelled')}
+}

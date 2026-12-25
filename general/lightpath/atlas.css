@@ -8,3 +8,23 @@
 button:disabled{opacity:.55;cursor:default;color:var(--dim)}#transport button:not(:disabled):not(#rewind),#movie:enabled,#freeze:enabled{border-color:#85f2e199;color:var(--ice)}@media(max-width:480px){#transport{display:grid;grid-template-columns:auto auto auto auto;justify-content:space-between}#clock{grid-column:1/-1;display:flex;justify-content:center;gap:14px}header{height:127px}main{height:calc(100svh - 127px)}}
 
 .return{display:block;font-size:12px;color:var(--ice);text-decoration:none}.return:hover{text-decoration:underline}dialog .row label{flex:1;min-width:0}dialog .row select{max-width:100%}
+
+#words{color:var(--ice);border-color:#85f2e177;white-space:nowrap}
+@media(min-width:801px) and (max-width:1100px){footer{flex-wrap:wrap;padding-block:12px}nav{order:-1;flex-basis:100%}}
+@media(max-width:365px){footer{gap:4px}#words,#next{padding:8px}#back{padding:5px 10px}}
+#wordPanel{display:grid;gap:12px}
+#wordPanel p{margin:0;font-size:15px}
+#wordPanel select{margin:0}
+#wordPanel button{font-size:14px;padding:7px 13px}
+#wordPanel .row{gap:7px;flex-wrap:wrap}
+#letters{position:relative;display:flex;align-items:center;justify-content:center;min-height:98px;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 50% 105%,#233e65,#040911 79%);isolation:isolate}
+#letters i{font:700 clamp(19px,6.7vw,36px)/1 system-ui;color:#effdff;text-shadow:0 0 16px #75dffe99;min-width:.78em;text-align:center}
+#letters canvas{opacity:.65;z-index:-1}
+#illustration{position:relative;height:auto;aspect-ratio:3.45;background:#040913;border-radius:12px}
+#wordPanel .feedback{color:var(--ice);font-size:14px}
+#answerBox{border-top:1px solid #334359;padding-top:11px;display:grid;gap:9px}
+#answerBox button[aria-pressed=true]{color:var(--ice);border-color:var(--ice)}
+#newWord{margin-left:auto;background:var(--ice);color:#07121c}
+#wordPanel h3{font-size:16px;margin:0}
+#wordPanel .caption{font-size:13px}
+@media(max-height:750px){#letters{min-height:66px}#wordPanel{gap:8px}dialog:has(#wordPanel){padding:16px}}
