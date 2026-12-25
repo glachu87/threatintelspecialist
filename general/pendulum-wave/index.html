@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Pendulum Wave | General · Threat Intel Specialist</title>
+<meta name="description" content="Make a travelling wave with 19 independent pendulums. Change the strings, slow down time and discover why the pattern returns.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://www.threatintelspecialist.com/general/pendulum-wave/">
+<link rel="stylesheet" href="wave.css"></head>
+<body>
+<header><a href="/general/">← General</a><span>PHYSICS &nbsp; / &nbsp; MOTION</span></header>
+<main>
+<h1>The Pendulum Wave</h1>
+<p class="lead">Can you see a wave travelling sideways? Follow one ball. It never leaves its lane.</p>
+<section>
+<div class="row"><div class="tabs" id="modes" role="group" aria-label="String lengths"><button>Graded lengths</button><button>Equal lengths</button><button>One misfit</button></div>
+<label><input type="checkbox" id="trails" checked> Trails</label></div>
+<canvas width="1600" height="500" id="stage" role="img" aria-label="Overhead view of 19 pendulums swinging in separate lanes. Choose a ball below to inspect it."></canvas>
+<div class="row inspect"><label>Follow <select id="ball" aria-label="Choose a ball"></select></label><span id="length"></span><span id="cycles"></span></div>
+<div class="row transport"><button id="play">▶ Play</button><button id="pause">Ⅱ Pause</button><button id="reset" aria-label="Restart from zero">↺</button><input type="range" id="time" min="0" max="60" step="0.01" value="0" aria-label="Time in seconds"><output id="clock" for="time"></output><select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></div>
+<div class="row moments"><span>Jump to</span><button data-t="0">0 s</button><button data-t="4">4 s</button><button data-t="15">15 s</button><button data-t="30">30 s</button><button data-t="60">60 s</button></div>
+<p id="note" aria-live="polite"></p>
+</section>
+<div class="lower">
+<article><small>MAKE A PREDICTION</small><h2 id="question"></h2><div id="answers" class="row"></div><p id="feedback" role="status"></p><button id="next">Next question →</button></article>
+<article><small>LOOK CLOSER</small><h2>What does a shorter string do?</h2>
+<canvas id="pair" width="760" height="290" role="img" aria-label="Front view comparing the two end pendulums on the same clock"></canvas>
+<p id="explain"></p></article>
+</div>
+<details><summary>How the experiment works</summary>
+<p>Each ball starts at the same sideways distance. In the graded set, the first completes 30 full swings in a minute, the next 31 and the last 48. The changing gap between their peaks makes your eyes see a wave. No ball pushes its neighbour.</p>
+<p>At 30 seconds, even counts finish whole swings and odd counts finish with an extra half swing. At 60 seconds, every ball has finished a whole number of swings. Try changing just the middle string to see why that matters.</p>
+<p>For a small swing, the time for a round trip is approximately 2π√(L/g), where L is the string length in metres and g is 9.81 m/s². This model uses a 5 cm sideways displacement and ignores friction and air resistance. The overhead view magnifies that displacement. The front view uses the same distances for both strings. Real pendulums gradually lose amplitude and can drift out of step.</p>
+<p>Inspired by <a href="https://sciencedemonstrations.fas.harvard.edu/presentations/pendulum-waves">Harvard’s Pendulum Waves demonstration</a>. This interactive version uses a different set of lengths and timings.</p>
+</details>
+</main><script src="wave.js"></script></body></html>
