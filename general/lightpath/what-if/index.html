@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What if Earth changed? | Lightpath</title>
+<meta name="description" content="Try three animated experiments. Stop Earth spinning, remove the Moon or change our orbit and find out what happens.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://www.threatintelspecialist.com/general/lightpath/what-if/">
+<link rel="stylesheet" href="lab.css"></head><body>
+<header><a href="../">← LIGHTPATH</a><a href="/general/">General</a></header>
+<main>
+<div class="head"><div><small>EARTH LAB &nbsp; / &nbsp; 01–03</small><h1>What if Earth changed?</h1></div>
+<nav aria-label="Experiments"><button>Spin</button><button>Moon</button><button>Orbit</button></nav></div>
+<div class="grid">
+<section class="scene"><div class="top"><small id="camera"></small><output id="clock"></output></div>
+<canvas width="1200" height="800" id="view" role="img" aria-describedby="key"></canvas>
+<p id="key"></p>
+<div class="controls"><button id="play">▶ Play</button><button id="pause">Ⅱ Pause</button><button id="reset">↺ Reset</button><span id="rate"></span></div>
+</section>
+<section class="experiment">
+<small id="count"></small><h2 id="question"></h2>
+<div id="presets"></div>
+<label for="slider"><span id="label"></span><b id="value"></b></label>
+<input id="slider" type="range">
+<div class="ends"><span id="min"></span><span id="max"></span></div>
+<div class="results" aria-live="polite"><div><span id="metric"></span><strong id="result"></strong></div><div><span id="metric2"></span><strong id="result2"></strong></div></div>
+<p id="why"></p>
+</section></div>
+<section class="quiz"><div><small>TEST YOUR PREDICTION</small><h3 id="prompt"></h3></div><div id="choices"></div><p id="feedback" role="status"></p></section>
+<details><summary>How the model works and what it leaves out</summary><p id="model"></p><p>These are accelerated experiments with enlarged objects, simplified circular paths and an Earth with no tilt. Each experiment changes one setting independently. The model leaves out sudden impacts, weather and long-term climate changes.</p>
+<a href="https://science.nasa.gov/earth/facts/">NASA · Earth</a> &nbsp; <a href="https://science.nasa.gov/resource/orbits-and-keplers-laws/">NASA · Orbits</a> &nbsp; <a href="https://oceanservice.noaa.gov/education/tutorial_tides/media/supp_tide02.html">NOAA · Tides</a></details>
+</main><script src="lab.js"></script></body></html>

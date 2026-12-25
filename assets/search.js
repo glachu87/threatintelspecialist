@@ -32,6 +32,7 @@
     const months=Object.keys(r[4]?.months||{}).sort().reverse();
     const exact=r[5]?.[q.toUpperCase()];
     var general = [
+      {title: "What if Earth changed?", href: "/general/lightpath/what-if/", tags: "General Lightpath What if simulator experiments spin orbit astronomy science tides Moon sunlight days Earth planets kids"},
       {title: "Lightpath — A Journey Through Space", href: "/general/lightpath/", tags: "General astronomy science stars planets sun moon earth solar system galaxies galaxy universe milky way space interactive atlas kids"}
     ].filter(function (item) { return T.matches(item.title + " " + item.tags, q); });
     var total = general.length + inc.length + kev.length + recent.length + news.length + posts.length + (exact&&!kev.length&&!recent.length?1:0);
